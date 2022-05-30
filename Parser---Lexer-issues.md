@@ -1,4 +1,5 @@
 
+* Error positions span from the start of a block and continue till the start of the next block rather than stopping before the newlines!
 
 * lambdas can't unpack records?
     { blah }: xxx
