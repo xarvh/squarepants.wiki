@@ -60,3 +60,14 @@ Problemi
     f x =
       @a = record x
       @a.attr
+
+# Posso ritornare una mutabile trasformandola in immutabile?
+
+    Number.consume as @Number n: Number n
+
+    f x as Int: Int
+      @m = SPCore.toMutable x
+      Number.consume @m
+
+  --> Questo la "comsuma", ie devo garantire che dopo la chiamata @m non puo' piu' essere usata!
+  --> Finisco per implementare esattamente il borrow checker di Rust -_-
