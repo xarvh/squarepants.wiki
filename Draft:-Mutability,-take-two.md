@@ -1,7 +1,11 @@
-This is just random notes. Chances are that I'll make nothing of them.
+THESE NOTES ARE NOT MEANT FOR PUBLIC CONSUMPTION
+Chances are that I'll make nothing of them.
 
 
-`@` diventa parte del nome di una variabile
+----> IMPORTANTE: devo testare in pratica come questo sistema funzionerebbe per il Lexer
+
+
+`@` dive nta parte del nome di una variabile
 @ diventa parte del tipo
 
 `SPCore.toMutable as a: @a` is required to explicitly translate an immutable into a mutable.
@@ -32,7 +36,7 @@ A differenza dei tipi lineari, non c'e' un modo per "consumare" una mutabile.
 Problemi
 ========
 
-#Come #$%^&^%$@@!! combino monadi e mutabili?
+ #Come #$%^&^%$@@!! combino monadi e mutabili?
 
     Posix.open as Text: IO @FileDescriptor
     Posix.open as Text: @IO FileDescriptor
@@ -40,14 +44,18 @@ Problemi
 
 # Posso assegnare una mutabile ad un'altra?
 
-  @a = enormeBloccoDiDati
+    @a = enormeBloccoDiDati
 
-  @b = @a
+    @b = @a
+
+  Serve una chiamata esplicita anche per numeri?
+
+    @b = Number.clone @a
 
 
 # Posso ritornare solo un attributo?
+  (Rust come gestisce questo caso?)
 
   f x =
     @a = record x
     @a.attr
-
