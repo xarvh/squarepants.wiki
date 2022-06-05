@@ -1,9 +1,8 @@
-THESE NOTES ARE NOT MEANT FOR PUBLIC CONSUMPTION
+THESE ARE PERSONAL NOTES
 
-Chances are that I'll make nothing of them.
+Chances are that it's a bad idea and I'll make nothing of them.
 
 
-----> IMPORTANTE: devo testare in pratica come questo sistema funzionerebbe per il Lexer
 
 
 `@` diventa parte del nome di una variabile
@@ -89,4 +88,5 @@ Problemi
       Number.consume @m
 
   --> Questo la "comsuma", ie devo garantire che dopo la chiamata @m non puo' piu' essere usata!
+
   --> Finisco per implementare esattamente il borrow checker di Rust -_-
