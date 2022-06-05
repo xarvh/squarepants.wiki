@@ -1,4 +1,5 @@
 THESE NOTES ARE NOT MEANT FOR PUBLIC CONSUMPTION
+
 Chances are that I'll make nothing of them.
 
 
@@ -56,6 +57,6 @@ Problemi
 # Posso ritornare solo un attributo?
   (Rust come gestisce questo caso?)
 
-  f x =
-    @a = record x
-    @a.attr
+    f x =
+      @a = record x
+      @a.attr
