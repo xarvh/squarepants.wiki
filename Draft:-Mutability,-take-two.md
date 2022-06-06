@@ -35,7 +35,6 @@ Una volta consumata da una funzione, la mutabile non puo' essere piu' utilizzata
 Una funzione dichiarate con *eat* **deve** consumare il suo argomento.
 
 
-
 Problemi
 ========
 
@@ -60,6 +59,10 @@ Problemi
  Posso avere `Result Text @Int`?
 
 
+
+Problemi risolti
+================
+
 # Posso ritornare solo un attributo?
   (Rust come gestisce questo caso?)
 
@@ -67,10 +70,9 @@ Problemi
       @a = record x
       @a.attr
 
+  ----> No. =|
 
 
-Problemi risolti
-================
 
 # Can a function return its mutable argument?
   ---> Yes if it consumes its argument
