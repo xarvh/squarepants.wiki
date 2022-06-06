@@ -29,18 +29,15 @@ Se una chiamata ritorna una mutabile e la mutabile non e' usata, viene automatic
     Array.get as Int: @Array item: Maybe item
 
 
-A differenza dei tipi lineari, non c'e' un modo per "consumare" una mutabile.
+Una funzione puo' "consumare" il suo argomento se dichiarata in modo particolare (per adesso sto usando la parola chiave **eat**).
+Una volta consumata da una funzione, la mutabile non puo' essere piu' utilizzata all'interno del blocco.
+
+Una funzione dichiarate con *eat* **deve** consumare il suo argomento.
 
 
 
 Problemi
 ========
-
-# Can a function return its mutable argument?
-
-    f @x as @a: @a =
-        @x
-
 
 # Come #$%^&^%$@@!! combino monadi e mutabili?
 
@@ -60,16 +57,7 @@ Problemi
 
     # When is `@descriptor` closed?
 
-
-# Posso assegnare una mutabile ad un'altra?
-
-    @a = enormeBloccoDiDati
-
-    @b = @a
-
-  Serve una chiamata esplicita anche per numeri?
-
-    @b = Number.clone @a
+ Posso avere `Result Text @Int`?
 
 
 # Posso ritornare solo un attributo?
@@ -79,14 +67,30 @@ Problemi
       @a = record x
       @a.attr
 
+
+
+Problemi risolti
+================
+
+# Can a function return its mutable argument?
+  ---> Yes if it consumes its argument
+
+    f @x as eat @a: @a =
+        @x
+
+
+# Posso assegnare una mutabile ad un'altra?
+
+  ---> Yes but only with an explicit helper function:
+    @b = Number.clone @a
+
+
 # Posso ritornare una mutabile trasformandola in immutabile?
 
-    Number.consume as @Number n: Number n
+  ---> Si, consumando la mutabile
+
+    Number.consume as *eat* @Number n: Number n
 
     f x as Int: Int
       @m = SPCore.toMutable x
       Number.consume @m
-
-  --> Questo la "comsuma", ie devo garantire che dopo la chiamata @m non puo' piu' essere usata!
-
-  --> Finisco per implementare esattamente il borrow checker di Rust -_-
