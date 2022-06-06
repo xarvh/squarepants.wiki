@@ -58,6 +58,8 @@ Problemi
 
  Posso avere `Result Text @Int`?
 
+ Posso avere un `Array @ConnectedSocket`?
+
 
 
 Problemi risolti
