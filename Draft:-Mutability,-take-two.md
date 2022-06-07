@@ -4,33 +4,9 @@ Chances are that it's a bad idea and I'll make nothing of it.
 
 
 
+### RULE: `@` in front of a type makes that type "mutable"
 
-
-
-
-PROBLEM: I need a consuming and a non-consuming Maybe.map?
-
-    map as (a::: b): Maybe a::: Maybe b =
-        f: maybe:
-
-        try maybe as
-            Nothing:
-                Nothing
-
-            Just a:
-                f a
-
-
-
-
-
-
-
-
-
-* RULE: `@` in front of a type makes that type mutable
-
-  Mutable types are their own thing and are not compatible with their non-mutable counterparts.
+Mutable types are their own thing and are not compatible with their non-mutable counterparts.
 
     @Int
 
@@ -38,17 +14,17 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
 
     @{ x as Int, y as Int }
 
-  => Types can be partially mutable:
+=> Types can be partially mutable:
 
       Maybe @Int
 
       { x as @Int, y as Int }
 
 
-  => Variables that contain mutable types are called "mutables"
+=> Variables that contain mutable types are called "mutables"
 
 
-  => The `@` unary operator transforms an immutable into a mutable
+=> The `@` unary operator transforms an immutable into a mutable
 
     # The type of `@` is `a: @a`
 
@@ -71,7 +47,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
     # ---> x contains 12
 
 
-* RULE: Mutable types can contain free type variables, but can't explicitly contain functions
+### RULE: Mutable types can contain free type variables, but can't explicitly contain functions
 
     # These work
     x as @payload = ...
@@ -85,7 +61,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
 
 
 
-* RULE: Whenever a mutable is referenced outside a function call, it is "consumed", which means it can't be used any more in the scope
+### RULE: Whenever a mutable is referenced outside a function call, it is "consumed", which means it can't be used any more in the scope
 
     x as @Int =
         @1
@@ -98,7 +74,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
     # This will cause a compiler error, because `x` was consumed!
     z = x
 
-  - Another example:
+Another example:
 
     t as @Text = @"blah"
 
@@ -112,7 +88,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
             # This works, but `default` is consumed
             s = default
 
-  - Packing:
+Packing:
 
     x @= 1
 
@@ -129,7 +105,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
     record = { x = 1, y = y }
 
 
-  - Unpacking:
+Unpacking:
 
     record as { mut as @Int, imm as Int } = ...
 
@@ -139,7 +115,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
     doStuffWith record
 
 
-  Same with try..as:
+Same with try..as:
 
     maybeMutable as Maybe @Int = ...
 
@@ -156,7 +132,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
             # Note that `n` is mutable. =)
 
 
-* RULE: functions declared with `:::` consume their argument (if the argument is mutable).
+### RULE: functions declared with `:::` consume their argument (if the argument is mutable).
 
     #TODO find a better operator, `:::` is horrible
 
@@ -177,7 +153,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
         n += 1
 
 
-* RULE: Functions that declare or consume mutables cannot return functions
+### RULE: Functions that declare or consume mutables cannot return functions
 
     # This is a compiler error
     f as @Int::: Int: None =
@@ -196,7 +172,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
 
 
 
-* TODO Examples of library functions:
+### TODO Examples of library functions:
 
     Number.fromMutable as @Number n: Number n
     Number.set as Number n: @Number n: None
@@ -207,7 +183,7 @@ PROBLEM: I need a consuming and a non-consuming Maybe.map?
 
     Posix.open as Text: IO @FileDescriptor
 
-
+```
 #
 # replace `push`
 #
@@ -239,3 +215,4 @@ sortBy as @Array a: (@a: b): None with b NonFunction
 
 
 
+```
