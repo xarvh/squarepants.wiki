@@ -45,8 +45,12 @@ mutableArray as Mut (Array Point) =
 # This creates a memory copy of element #4 of the array.
 # The array is not modified in any way.
 #
+# TODO: explain why we need pointClone!
+#
+# `pointClone` has type: `@Point: @Point`
+#
 maybePoint as Maybe Point =
-    Array.getCopy mutableArray 4
+    Array.getCopy pointClone mutableArray 4
 
 #
 # This instead *removes* item #4 from the array and returns it
