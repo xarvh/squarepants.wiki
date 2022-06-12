@@ -1,4 +1,5 @@
 http://edsko.net/2017/01/08/linearity-in-haskell/
+
 https://clean.cs.ru.nl/download/html_report/CleanRep.2.2_11.htm
 
 
@@ -9,7 +10,7 @@ Reverse everything
 Issues
 ------
 
-* Do I need :1, or can I just use @(a -> b)? Which one is more complicated? -_-
+* Do I need `:1`, or can I just use `@(a -> b)`? Which one is less confusing? -_-
 
 * How do I implement the "don't leave the scope" rule (see below?)
 
@@ -30,16 +31,17 @@ Syntax
 Rules
 -----
 
-    => Any function that *consumes* a mutable (excluding its own argument) must be :1
+* Any function that *consumes* a mutable (excluding its own argument) must be :1
 
-    => A function that recycles a variable cannot leave the scope where that variable was declared
-          ----> How do I actually implement this?
+* A function that recycles a variable cannot leave the scope where that variable was declared
+  (How do I actually implement this?)
 
 
 Library
 -------
 
-    # This function (just like serializers) can't work on certain system types (say GPU Textures or file descriptors!)
+    # This function (just like serializers) can't work on certain system types
+    # (say GPU Textures or file descriptors!)
     mut as a: @a
 
 
