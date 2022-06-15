@@ -57,6 +57,8 @@ Dive in
     # Doing pretty much anything with a mutable other than passing it to a function
     # will "consume" it, which means that if you try to use it again the compiler
     # will complain.
+    #
+    # For example, this code consumes `mutablePoint`:
     mutablePoint2 =
         mutablePoint
 
