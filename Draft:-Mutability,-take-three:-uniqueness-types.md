@@ -154,11 +154,20 @@ General rules
 * A function that re-assigns a variable cannot leave the scope where that variable was declared.
     "non returnable": *recycles* a locally defined mutable OR refers to another "non returnable"
 
-*  ---> Alternative to the above: a function cannot re-assign a variable outside its scope, ie
+*  ---> Alternative to the above?: a function cannot re-assign a variable outside its scope, ie
+```
     x = mut 0
-    List.each blah:
-        x 
-
+    x
+    f = blah:
+        x = 1   # This is an error. Is it sufficient?
+```
+however
+```
+    x = mut 0
+    f = blah:
+        x += 1  # This is not an error because we're recycling it?
+ 
+```
 
 
 * Any function that *consumes* a variable (that is not its own argument) must be itself mutable: `@(a: b)`
