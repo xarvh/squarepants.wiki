@@ -154,6 +154,12 @@ General rules
 * A function that re-assigns a variable cannot leave the scope where that variable was declared.
     "non returnable": *recycles* a locally defined mutable OR refers to another "non returnable"
 
+*  ---> Alternative to the above: a function cannot re-assign a variable outside its scope, ie
+    x = mut 0
+    List.each blah:
+        x 
+
+
 
 * Any function that *consumes* a variable (that is not its own argument) must be itself mutable: `@(a: b)`
 
