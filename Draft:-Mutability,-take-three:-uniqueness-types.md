@@ -19,6 +19,14 @@ Mutability, take 3: Reverse everything
 
 
 
+feedback from Csaba
+  * "this will make the variable mutable"
+  * re-assigning is confusing?
+  * will turn an immutable value (0) into a mutable value initialized to 0
+
+
+
+
 Dive in
 -------
 
