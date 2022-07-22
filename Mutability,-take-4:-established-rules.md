@@ -39,31 +39,31 @@ How does it look like?
 Why have mutability?
 ====================
 
-    * Faster number-crunching
+* Faster number-crunching
 
-    * Better control on allocation when needed
+* Better control on allocation when needed
 
-    * Some algorithms are easier to express with mutability
+* Some algorithms are easier to express with mutability
 
-    * Rust-like lifetime check of resources
+* Rust-like lifetime check of resources
 
 
 How do we keep mutability sane?
 ===============================
 
-    * No global mutables
+* No global mutables
 
-    * Prevent losing references to mutables: we should always know exactly when to deallocate them
+* Prevent losing references to mutables: we should always know exactly when to deallocate them
 
-    * Mutations and mutable variables should stand out in the code
+* Mutations and mutable variables should stand out in the code
 
-    * A system that it is easy to understand is better than a system that is powerful
+* A system that it is easy to understand is better than a system that is powerful
 
 
 Specification
 =============
 
-    * Any type can be flagged as mutable:
+* Any type can be flagged as mutable:
 
         @Text
 
@@ -74,7 +74,7 @@ Specification
         @(a: b)
 
 
-    * Functions can take mutable arguments and return mutable values:
+* Functions can take mutable arguments and return mutable values:
 
         @Int: b
 
@@ -85,7 +85,7 @@ Specification
       This is different than the function itself being mutable, such as @(a: b)
 
 
-    * Non-mutable container types can contain mutables:
+* Non-mutable container types can contain mutables:
 
         { x as Int, y as @Int }
 
@@ -96,7 +96,7 @@ Specification
       Variables whose type contains a mutable are treated as mutable
 
 
-    * Mutable variables are declared with the prefix @
+* Mutable variables are declared with the prefix @
 
         @mutableVariable =
             (aMutableExpression)
@@ -105,7 +105,7 @@ Specification
             { x = aMutableExpression, y = 1 }
 
 
-    * When a mutable is referenced, it is "consumed": referencing it again will produce an error
+* When a mutable is referenced, it is "consumed": referencing it again will produce an error
 
         @x =
             mut 1
@@ -117,7 +117,7 @@ Specification
             x + 1   # This produces an error
 
 
-    * A consumed variable can be re-assigned, but must keep the same type
+* A consumed variable can be re-assigned, but must keep the same type
 
         @x =
             mut 1
@@ -132,7 +132,7 @@ Specification
             x + 1
 
 
-    * A lambda that consumes its argument without re-assigning it, must to be flagged with :!
+* A lambda that consumes its argument without re-assigning it, must to be flagged with :!
 
         l =
             @a:!
@@ -161,15 +161,15 @@ Specification
         * Mutability does not need to be inferred and makes implementation simpler
         * Mutability is clearly marked and very visible
 
-    * A mutable can be passed... ---- Recycling a mutable (also put an @ in front):
+* A mutable can be passed... ---- Recycling a mutable (also put an @ in front):
 
         functionThatRecycles @mutableVariable
 
 
-    * if, try
-    * records
-    * unions
-    * Maybe.map
+* if, try
+* records
+* unions
+* Maybe.map
 
 
 
