@@ -1,4 +1,5 @@
 
+
 Squarepants mutability is loosely based on https://en.wikipedia.org/wiki/Uniqueness_type
 
 Mutable variables can be "consumed" and re-assigned.
@@ -72,15 +73,15 @@ Specification
 
 ### Syntax rules:
 
-* Any type can be flagged as mutable:
+* Any non-function type can be flagged as mutable:
 
     @Text
 
     @{ x as Int, y as Int }
 
-    @a
+    Result Text @Int
 
-    @(a: b)
+    @Maybe Text
 
 
 * Functions can take mutable arguments and return mutable values:
@@ -94,26 +95,28 @@ Specification
   Functions themselves cannot be mutable: you cannot have `@(a: b)`.
 
 
-
-* Non-mutable container types can contain mutables:
-
-    { x as Int, y as @Int }
-
-    Maybe @Text
-
-    [@item]
-
-  Variables whose type contains a mutable are treated as mutable
-
-
-
 * Mutable variables are declared with the prefix @
 
     @mutableVariable =
-        (aMutableExpression)
+        someMutableExpression
 
     { @x, y } =
-        { x = aMutableExpression, y = 1 }
+        { x = anotherMutableExpression, y = 1 }
+
+    { x = @x, y } =
+        { x = anotherMutableExpression, y = 1 }
+
+
+* Variables whose type contains a mutable are treated as mutable
+
+    @a as { x as Int, y as @Int } =
+        { x = 1, y = mut 0 }
+
+    @b as Maybe @Text =
+        Just (mut "blah")
+
+    @c as [@item] =
+        []
 
 
 * The function `mut as a: @a` can be used to create a mutable copy of an immutable value
@@ -123,6 +126,8 @@ Specification
 
   In the future, there might be a typeclass for types that cannot be copied via `mut`?
 
+
+### Uniqueness
 
 * When a mutable is referenced, it is "consumed": referencing it again will produce an error
 
