@@ -5,10 +5,9 @@ Mutable variables can be "consumed" and re-assigned.
 
 They are guaranteed to be unique.
 
-The lifetime of a mutable can be completely determined by the compiler, which means that:
-  * Accessing a consumed mutable results in a compiler error
-  * References to mutables cannot be lost
-  * The compiler can determine when to automatically destroy a mutable, without any runtime garbage collection or reference counting
+The rules for this mutability system are not trivial, but they are designed so that the overwhelming majority of actual use cases *are* easy to understand; rather than explaining all the rules to a new user the design relies on the compiler to give meaningful feedback whenever a rule is violated, so that the user can learn "as they go".
+
+All the crunching is done at compile time, which means the run-time does not need to keep track of allocation/destruction: no garbage collection, no reference counting needed.
 
 
 How does it look like?
@@ -128,7 +127,7 @@ Specification
     @aMutableNumber as @Int =
         mut 1
 ```
-  In the future, there might be a typeclass for types that cannot be copied via `mut`?
+  In the future, there might be a hardcoded typeclass for types that cannot be copied via `mut`?
 
 
 ### Uniqueness
@@ -191,6 +190,9 @@ Specification
     @a = mut 1
     consume a
 ```
+---> ISSUE <---
+I'm not happy with `:!`.
+Once we support shaders we'll need a notation for functions that are guaranteed to terminate, and `:!` will become ambiguous.
 
 
 ### Sanity rules:
