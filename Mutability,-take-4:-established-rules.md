@@ -1,4 +1,5 @@
 
+
 Squarepants mutability is loosely based on https://en.wikipedia.org/wiki/Uniqueness_type
 
 Mutable variables can be "consumed" and re-assigned.
@@ -175,24 +176,49 @@ Specification
 ```
   The call must also clearly flag the expression as mutable:
 ```
-    @a = mut 1
+    @a =
+        mut 1
+
     mutate @a
 ```
 
-  When the lambda **consumes** its argument, it must be declared with `:!`
+  When the lambda **consumes** its argument, it must be defined with `:-`
 ```
-    consume as { x as @Int, y as Int }:! None =
-        { @x, y }:!
+    consume as { x as @Int, y as Int }:- None =
+        { @x, y }:-
         ...
 ```
   The call does not need any special syntax:
 ```
-    @a = mut 1
+    @a =
+        mut 1
+
     consume a
 ```
----> ISSUE <---
-I'm not happy with `:!`.
-Once we support shaders we'll need a notation for functions that are guaranteed to terminate, and `:!` will become ambiguous.
+
+
+* A tyvar can have the `CanBeMutable` hardcoded typeclass:
+
+    SomeType a with a CanBeMutable
+
+  In which case `a` must satisfy both rules for mutables and rules for immutables.
+
+  In particular:
+
+    a:- result with a CanBeMutable
+
+  is compatible with both `immutable: result` and `@mutable:- result`
+
+  This is necessary to allow functions like
+
+    map as (a:- b): Result error a:- Result error b with a CanBeMutable
+
+  Likewise
+
+    a: result with a CanBeMutable
+
+  is compatible with both `immutable: result` and `@mutable: result` (ie, the mutable version is non-consuming)
+
 
 
 ### Sanity rules:
@@ -400,9 +426,6 @@ Once we support shaders we'll need a notation for functions that are guaranteed 
 
 Test cases
 ==========
-
-????: Monads
-????: Maybe.map
 
 
 PREVENT: loss of reference
