@@ -199,23 +199,31 @@ Specification
 
 * A tyvar can have the `CanBeMutable` hardcoded typeclass:
 
+```
     SomeType a with a CanBeMutable
+```
 
   In which case `a` must satisfy both rules for mutables and rules for immutables.
 
   In particular:
 
+```
     a:- result with a CanBeMutable
+```
 
   is compatible with both `immutable: result` and `@mutable:- result`
 
   This is necessary to allow functions like
 
+```
     map as (a:- b): Result error a:- Result error b with a CanBeMutable
+```
 
   Likewise
 
+```
     a: result with a CanBeMutable
+```
 
   is compatible with both `immutable: result` and `@mutable: result` (ie, the mutable version is non-consuming)
 
@@ -324,7 +332,7 @@ Specification
 
   NOTE:
 
-  It work also for nested records:
+  It works also for nested records:
 ```
     @record.nested.x += 1
 ```
@@ -379,46 +387,87 @@ Specification
 ### Unions
 
 
-* Constructors can consume only their last argument
+* The last lambda of a constructor, and only that, is consuming and only its argument can be mutable
+
+  Given the standard Maybe and Result types:
+
+  `Just as a:- Maybe a with a CanBeMutable`
+
+  `Nothing as Maybe a with a CanBeMutable`
+
+  `Ok as a:- Result error a with error, a CanBeMutable`
+
+  `Err as error:- Result error a with error, a CanBeMutable`
 
 
-* All constructor tyvars have the "CanBeMutable" flag
 
 
-    @x =
-        mut 1
 
-    y as Maybe @Int =
-        Just x
+  Given
+
+```
+union Blah a b =
+    , First a b
+    , Second b a
+    , Third b Int
+```
+
+  then:
+
+  `First as a: b:- Blah a b with b CanBeMutable`
+
+  `Second as b: a:- Blah a b with a CanBeMutable`
+
+  `Third as b: Int:- Blah a b with a CanBeMutable`
+
+  This implies that for the type `Blah Int @Int` it is not possible to instantiate `Second` and `Third`.
+
+  Likewise `Blah @Int Int` cannot instantiate `First` and `Blah @Int @int` has no instances at all!
 
 
-    if everythingWentWell then
+  ----> Actually, the compiler will reject this, because constructors use both `a` and `b` in their non-last
+  arguments, and they cannot be mutable!
 
-        Ok theMutableValue
 
-    else
 
-        Err "blah"
+
+
+
+
+
+
+```
+union Meh a =
+    Meh Int (Maybe a)
+
+Meh as Int: @Int:- Meh
+```
+
+
+
+
+NOTE:
+
+  `Maybe @Int` and `@Maybe Int` are functionally the same.
+
+  However
+
+  `@Result error payload` and `Result error @payload` are not.
+
+  In the first case, the result is unpacked to a mutable error.
+  Unpacking the second instead yields an immutable error.
+
+
+    @result as Result error @Int =
+       Ok (mut 1)
 
 
     try result as
+        Ok @payload:
+            ...
 
-      Ok thisIsMutable:
-          @thisIsMutable += 1
-
-      Immutable thisIsImmutable:
-          eh whatever???
-
-
-    @x = Just (mut 1)
-    @y = mut (Just 1)
-
-
-  ---> ISSUE <---
-
-  Explain difference between `@Maybe Int` and `Maybe @Int`.
-
-  If there is one. =|
+        Err error:
+            ...
 
 
 
