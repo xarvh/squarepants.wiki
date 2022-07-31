@@ -166,7 +166,9 @@ Specification
     instead of causing an error.
 
 
-* Lambdas that accept mutable arguments are either guaranteed to consume it, either guaranteed to re-assign it every time it consumes it.
+* There are two kinds of lambdas:
+    1) "Normal": if its argument is mutable, the lambda is guaranteed to re-assign the mutable for every time it is consumed.
+    2) "Consuming": if its argument is mutable, the lambda is guaranteed to consume it one more time than it re-assigns it.
 
   When the lambda **re-assigns** its argument, it must declare the argument as a mutable.
 ```
@@ -230,6 +232,16 @@ Specification
 
 
 ### Sanity rules:
+
+---> ISSUE <---
+How do I prevent:
+
+    @a = mut 0
+
+    someFunction @a @a
+
+Maybe something like "every let..in can use a mutable only once?"
+
 
 
 * Globals cannot be mutable
@@ -324,10 +336,13 @@ Specification
 ```
   Does not consume `record` as long as `y` is immutable.
 
-  NOTE:
+  ---> ISSUE <---
 
-  Problem: checking this requires knowing that record.x is immutable
-  It's probably easier to consider `record` consumed
+  Problem: checking this requires knowing that record.y is immutable.
+
+  As a solution, we can infer that `record.y` is in fact immutable and produce an error otherwise.
+  This means that you can't consume a whole record by just accessing a single attribute, which is probably good?
+
 
 
   NOTE:
