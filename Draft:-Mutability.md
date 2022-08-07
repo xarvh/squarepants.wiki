@@ -53,17 +53,41 @@ Mutation
 --------
 
 
+The definition:
+
+
+    funz as a: @b: c: @d:! e: f =
+        ...
+
+
+Is equivalent to
+
+    funz as a: 1b: c: 1d: { return as e: f, 2 as b, 4 as c }
+        ...
+
+
+And the call
+
+    funz a @b c @d! e
+
+is equivalent to
+
+    let
+        { return, 2 = b, 4 = d } =
+            funz a b c e
+    in
+    return
 
 
 
+---> ISSUE <---
+
+Is this just syntactic sugar?
+  Problem: how do I optimize the record away?
 
 
-
-
-
-
-
-
+---> ISSUE <---
+Which syntax do I use for "re-assign all uniques here"?
 
 
 
@@ -76,11 +100,8 @@ We have uniqueness typing, plus the formal pseudo-syntactic sugar:
 
 The code:
 
-    funz as a: @b, c, @d: e: f =
-        ...
 
 
-    funz a @b c @d e
 
 
 should be understood as:
@@ -90,11 +111,6 @@ should be understood as:
 
 
 
-    let
-        { r, 2 = b, 4 = d } =
-            funz { 1 = a, 2 = b, 3 = c, 4 = d }
-    in
-    r
 
 
 
