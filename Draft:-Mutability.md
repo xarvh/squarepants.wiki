@@ -3,6 +3,70 @@ http://edsko.net/2017/01/08/linearity-in-haskell/
 http://edsko.net/pubs/thesis.pdf
 
 
+Rationale
+---------
+
+It is less powerful than monads, but it is more accessible and composes better
+
+
+
+Uniqueness typing
+-----------------
+
+* Types can be declared as "unique"
+
+
+* Referencing a unique variable "consumes" it
+
+
+* Referencing an already consumed variable causes a compiler error
+
+
+* "When we construct a function with unique elements in its closure that function itself must be unique."
+
+
+Reassignment
+------------
+
+* A consumed unique can be re-assigned, becoming available again.
+
+  ----> ISSUE <----
+  Should re-assignment be directly available to the user?
+
+
+* A lambda that consumes and re-assigns any unique but its argument is "tainted" by that unique
+
+
+* The return value of a call with a tainted arg is tainted
+
+  ---> ISSUES <---
+  What about other kinds of expressions that contain tainted values?
+
+
+* Tainted values cannot be returned or assigned to uniques
+
+
+* Tainted expressions cannot be evaluated at a point where the unique that taints them is consumed
+
+
+Mutation
+--------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 Core idea
 ---------
@@ -12,17 +76,18 @@ We have uniqueness typing, plus the formal pseudo-syntactic sugar:
 
 The code:
 
-    funz as a, @b, c, @d: e =
+    funz as a: @b, c, @d: e: f =
         ...
 
 
-    funz a @b c @d
+    funz a @b c @d e
 
 
 should be understood as:
 
-    funz as { 1 as a, 2 as 1(b), 3 as c, 4 as 1(d) }: { r as e, 2 as 1(b), 4 as 1(c) } =
+    funz as a: 1(b): c: 1(d): { r as e: f, 2 as 1(b), 4 as 1(c) } =
         ...
+
 
 
     let
@@ -70,13 +135,12 @@ In case of
     List.each list n:
         x = x + n
 
-We can say that the call to `n:` can provide as named arguments all the mutables
-ie, `n:` must be able to say "I need a variable called `x` from the scope before it is called.
 
-----> This needs to be tracked in the type of a lambda
-----> However, I don't want notation for it, because it should not be possible ot return them!
-----> ie, this cant be expressed in the type, so it is not possible to annotate a function that returns it?
+We can say that any lambda that consumes or reassigns a variable outside its internal scope is "tainted".
+Tainted lambdas cannot be returned and cannot be contained in uniques.
 
+How do I track this tho?
+How do I actually allow List.each to use its tainted argument while at the same time prevent it from returning it?
 
 
 
