@@ -7,15 +7,24 @@ All the crunching is done at compile time, which means that, for unique values, 
 
 
 
----> ISSUE <---
-In the following note, you will see a `;` being used.
-For the time being, it's faster to implement the system with no need to specify `;`.
-However, this comes with a lot of baggage and I might end up with actually needing `;`.
-I haven't decided yet, and probably won't be able to decide until I actually use the system.
+---> ASIDE <---
+In the following notes, you will see a `;` being used.
+This is not the final version of the syntax.
+(And I don't even know how it interacts with `>>`)
 
+In fact, for the time being, it's faster to implement the system with no need to specify `;`:
   * On a call: assume that the function is called correctly and totally
   * On a definition: read explicit lambdas (skipping let..ins) until there isn't any more
   * On a type def: read until there is a lambda whose output type is not a lambda
+
+However, this comes with a lot of baggage and I might end up with actually needing `;`.
+I haven't decided yet, and probably won't be able to decide until I actually use the system.
+I might even ditch auto-currying entirely in favor of going back to SP's original lambda syntax,
+maybe with arbitrary partial application.
+
+    f = fn x y z: ...
+
+    g = f 1 _ 5
 
 
 
@@ -232,7 +241,127 @@ Mutating a unique in the parent scope
 
 * Any lambda constructed by an expression that includes a tainted value is itself tainted
 
-* Tainted values cannot be returned or assigned to uniques if they contain lambdas
+* Tainted lambdas cannot be returned or assigned to uniques
 
 * Tainted expressions cannot be evaluated at a point where the unique variable that taints them is consumed
+
+
+
+
+Records
+-------
+
+TODO
+
+
+Unions
+------
+
+TODO
+
+
+
+Test cases
+==========
+
+
+PREVENT: loss of reference
+--------------------------
+
+`increment` can be executed arbitrarily, there is no way to decide when `counter` should be deallocated.
+
+
+    ```
+    variantA =
+        @counter =
+            mut 0
+
+        increment =
+            None:
+            @counter += 1
+
+        increment
+
+
+    variantB =
+        @anArrayOfFunctions:
+
+            @counter =
+                mut 0
+
+            increment as None: None =
+                None:
+                @counter += 1
+
+            Array.push increment @anArrayOfFunctions
+    ```
+
+SolutionA: `increment` is tainted by `counter`.
+
+SolutionB: INCORRECTLY PASSES!!!!!!!!!!!
+
+
+---> ISSUE <---
+variantB is not prevented!!!
+
+
+PREVENT: multiple consumes
+--------------------------
+
+    ```
+    aFunction =
+        consumeMe: somethingElse:
+        ...
+
+    aScope =
+        @mutable = ...
+
+        partiallyApplied =
+            aFunction mutable
+
+        partiallyApplied None
+        partiallyApplied None
+        partiallyApplied None
+    ```
+
+
+Solution: `partiallyApplied` is unique, cannot be called more than once.
+
+
+PREVENT: multiple consumes 2
+----------------------------
+
+    ```
+    d =
+        count =
+            mut 0
+
+        List.each list item:
+            count
+    ```
+
+Solution: `item: count` is itself unique, cannot be passed to `List.each`.
+
+
+ALLOW: functions that consume not-at-the-end?
+---------------------------------------------
+
+    aFunction =
+        unique: somethingElse:
+            consumeTheMutable unique
+
+
+ALLOW: mutate variable from ancestor scope
+------------------------------------------
+
+    variantA =
+        @count =
+            mut 0
+
+        List.each list item:
+            @count += 1
+
+    variantB =
+        @mutable: x:
+            @mutable += 1
 
