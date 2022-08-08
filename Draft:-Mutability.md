@@ -10,8 +10,41 @@ How does it look like?
 ======================
 
 
----> TODO <---
+### Example: managing state
 
+    ```
+    average as [Number]: Number =
+        numbers:
+
+        # The core function `mut` transforms an immutable value in a mutable one
+        @total as @Number =
+            mut 0
+
+        @count as @Int =
+            mut 0
+
+        List.each numbers number:
+            @total += number
+            @count += 1
+
+        # Most algebraic operators accept both immutable and mutable values
+        @total / @count
+    ```
+
+
+### Example: File IO
+
+    ```
+    logToFile as @IO: Text:; Result IO.Error None =
+        @io: content:;
+
+        IO.openFile @io IO.Append "blah.log";
+        >> isOk @fileDescriptor:
+
+        IO.writeFile @io content @fileDescriptor;
+
+        # fileDescriptor is autoamtically closed here
+    ```
 
 
 
@@ -53,33 +86,135 @@ Specification
 Uniqueness typing
 -----------------
 
+
 * Types can be flagged as "unique"
 
-    1,Int
+    ```
+    @Int
 
-    1,{ x as Int, y as Int }
+    @{ x as Int, y as Int }
 
-    { x as Int, y as 1,Int }
+    { x as Int, y as @Int }
 
-    1,Maybe Int
+    @Maybe Int
+    ```
+
+
+* Unique types are not interchangeable with their non-unique counterpart: using
+  a unique in place of a non-unique will result in a type error.
+  However, most algebraic operators will accept both uniques and non-uniques.
 
 
 * A variable whose type contains at least a (non function argument) unique, is treated as unique
+  and must be explicitly declared as unique.
+
+    ```
+    @x as Maybe @Int =
+        Just (mut 1)
+    ```
+
+  Where `mut as a: @a` is a core function.
+
 
 * Referencing a unique variable in any way "consumes" it
 
-    @x = 1
 
 * Referencing a consumed variable causes a compiler error
 
+    ```
+    @x = mut 1
+
+    y = x + 1
+
+    x # Compiler error!
+    ```
+
+
 * "When we construct a function with unique elements in its closure that function itself must be unique."
 
+    ```
+    @x = mut 1
+
+    # `f` must be unique
+    # `x` is consumed even if `f` is never called
+    @f =
+        y: x + 1
+    ```
+
+
+
+Mutation
+--------
+
+* Uniques can be mutated in place
+
+    ```
+    @x = mut 1
+
+    incrementBy 2 @x;
+
+    # `x` now contains 3
+    ```
+
+
+* A function can be defined to mutate its arguments:
+
+    ```
+    funz as A: @B: C: @D:; E: F =
+        a:
+
+        @b:
+            # `b` can be referenced from here on
+        c:
+
+        @d:;
+            # `d` can be referenced from here on
+
+            # Notice that `@d:;` ends with `;`
+            # This means that after this block, `b` and `d` won't be available any more.
+
+        e:
+            # Mutating `b` or `d` here results in a compiler error.
+    ```
+
+
+* In both the type annotation and the implementation, `@` flags the argument as mutating.
+  If the type is not unique already, it will be made wholly unique.
+
+
+* Calling a function that mutates a unique variable temporarily consumes the variable.
+  The `:;` flags the lambda after which the flagged uniques are re-assigned.
+  The single `;` does the same for the function call.
+
+  For example, assuming `funz2 as @a: @a:; @a:; a`
+
+    ```
+    funz2 @a @a; @b
+    ```
+
+  is invalid, because the second reference to `a` happens while the first reference has already consumed it.
+
+  At the same time:
+
+    ```
+    funz @a @b; @b
+    ```
+
+  is valid, because the second `b` is referenced after the first has been re-assigned.
+
+
+* Functions that mutate their arguments cannot be auto-curried; partial calls before the `;` will result in a compiler error.
 
 
 
 
 
-Reassignment
+
+
+
+
+
+WIP
 ------------
 
 * A consumed unique can be re-assigned, becoming available again.
@@ -99,21 +234,8 @@ Reassignment
 * Tainted expressions cannot be evaluated at a point where the unique variable that taints them is consumed
 
 
-Mutation
---------
 
-* A function can be defined to mutate its arguments:
 
-    funz as A: @B: C: @D:; E: F =
-        a: @b: c: @d:;
-
-            # `b` and `d` can be referenced here...
-
-            ...
-
-            # If `b` or `d` are consumed at the end of the lambda, the compiler will complain.
-        e:
-            # ...but not here
 
 
 * The function will be called as:
@@ -121,25 +243,22 @@ Mutation
     funz a @b c @d; e
 
 
-* In both the type annotation and the implementation, `@` flags the argument for re-assignment.
-  If the type is not unique already, it will be made wholly unique.
 
-* The `:;` flags the lambda after which the flagged uniques are re-assigned.
 
-* The `;` in the call does the same.
 
-For example, assuming `funz2 as @a: @a:; @a:; a`
+* Ca
 
-    funz2 @a @a; @b
 
-is invalid, because the second reference to `a` happens while the first reference has already consumed it.
 
-At the same time:
+  The `;` is used to signal when the variable is made available again.
 
-    funz @a @b; @b
+  This is necessary, for example, to prevent the same variable from being passed twice, effectively duplicating it:
 
-is valid, because the second `b` is referenced after the first has been re-assigned.
+    mutateTwoValues @x @x   # <--- Error!
 
-* Functions that mutate their arguments cannot be auto-curried; partial calls before the `;` will result in a compiler error.
+
+
+
+
 
 
