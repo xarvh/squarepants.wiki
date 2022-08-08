@@ -6,6 +6,19 @@ Uniqueness typing allows Squarepants to ensure that, at any given time, there is
 All the crunching is done at compile time, which means that, for unique values, the run-time does not need to keep track of allocation/destruction: no garbage collection, no reference counting needed.
 
 
+
+---> ISSUE <---
+In the following note, you will see a `;` being used.
+For the time being, it's faster to implement the system with no need to specify `;`.
+However, this comes with a lot of baggage and I might end up with actually needing `;`.
+I haven't decided yet, and probably won't be able to decide until I actually use the system.
+
+  * On a call: assume that the function is called correctly and totally
+  * On a definition: read explicit lambdas (skipping let..ins) until there isn't any more
+  * On a type def: read until there is a lambda whose output type is not a lambda
+
+
+
 How does it look like?
 ======================
 
@@ -28,6 +41,7 @@ How does it look like?
             @count += 1
 
         # Most algebraic operators accept both immutable and mutable values
+        # Also in Squarepants division by 0 yields 0
         @total / @count
     ```
 
@@ -43,7 +57,7 @@ How does it look like?
 
         IO.writeFile @io content @fileDescriptor;
 
-        # fileDescriptor is autoamtically closed here
+        # fileDescriptor is automatically closed here
     ```
 
 
@@ -146,6 +160,7 @@ Uniqueness typing
 Mutation
 --------
 
+
 * Uniques can be mutated in place
 
     ```
@@ -155,6 +170,8 @@ Mutation
 
     # `x` now contains 3
     ```
+
+  A function `update as @a: (1,a: 1,a):; None` is also available.
 
 
 * A function can be defined to mutate its arguments:
@@ -208,57 +225,14 @@ Mutation
 
 
 
+Mutating a unique in the parent scope
+-------------------------------------
 
-
-
-
-
-
-WIP
-------------
-
-* A consumed unique can be re-assigned, becoming available again.
-
-  ---> FUTURE <---
-  For the time being, re-assignment will not be directly available to the user.
-  At least for now, re-assignment will happen only under the hood via mutability.
-
-  A function `update as @a: (1,a: 1,a):; None` is made available.
-
-* A lambda that mutates any unique other than its argument is "tainted" by that unique
+* A lambda that mutates any unique belonging to an ancestor scope (ie, any unique other than its own argument or those declared in its own closure) is "tainted" by that unique
 
 * Any lambda constructed by an expression that includes a tainted value is itself tainted
 
-* Tainted values cannot be returned or assigned to uniques
+* Tainted values cannot be returned or assigned to uniques if they contain lambdas
 
 * Tainted expressions cannot be evaluated at a point where the unique variable that taints them is consumed
-
-
-
-
-
-
-* The function will be called as:
-
-    funz a @b c @d; e
-
-
-
-
-
-* Ca
-
-
-
-  The `;` is used to signal when the variable is made available again.
-
-  This is necessary, for example, to prevent the same variable from being passed twice, effectively duplicating it:
-
-    mutateTwoValues @x @x   # <--- Error!
-
-
-
-
-
-
 
