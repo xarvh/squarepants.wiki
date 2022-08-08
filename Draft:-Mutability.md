@@ -55,22 +55,28 @@ Uniqueness typing
 
 * Types can be flagged as "unique"
 
-  1,Int
+    1,Int
 
-  1,{ x as Int, y as Int }
+    1,{ x as Int, y as Int }
 
-  { x as Int, y as 1,Int }
+    { x as Int, y as 1,Int }
 
-  1,Maybe Int
+    1,Maybe Int
 
 
 * A variable whose type contains at least a (non function argument) unique, is treated as unique
 
 * Referencing a unique variable in any way "consumes" it
 
+    @x = 1
+
 * Referencing a consumed variable causes a compiler error
 
 * "When we construct a function with unique elements in its closure that function itself must be unique."
+
+
+
+
 
 
 Reassignment
@@ -84,7 +90,7 @@ Reassignment
 
   A function `update as @a: (1,a: 1,a):; None` is made available.
 
-* A lambda that consumes and re-assigns any unique other than its argument is "tainted" by that unique
+* A lambda that mutates any unique other than its argument is "tainted" by that unique
 
 * Any lambda constructed by an expression that includes a tainted value is itself tainted
 
@@ -103,6 +109,9 @@ Mutation
 
             # `b` and `d` can be referenced here...
 
+            ...
+
+            # If `b` or `d` are consumed at the end of the lambda, the compiler will complain.
         e:
             # ...but not here
 
@@ -119,15 +128,15 @@ Mutation
 
 * The `;` in the call does the same.
 
-For example, assuming `funz2 as a: @a: a: @a:; @a:; a`
+For example, assuming `funz2 as @a: @a:; @a:; a`
 
-    funz2 a @b a @b; @c
+    funz2 @a @a; @b
 
-is invalid, because the second reference to `b` happens while the first reference has already consumed it.
+is invalid, because the second reference to `a` happens while the first reference has already consumed it.
 
 At the same time:
 
-    funz a @b a a; @b
+    funz @a @b; @b
 
 is valid, because the second `b` is referenced after the first has been re-assigned.
 
