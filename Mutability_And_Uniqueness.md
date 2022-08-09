@@ -113,13 +113,15 @@ Uniqueness typing
 * Types can be flagged as "unique"
 
     ```
-    @Int
+    1,Int
 
-    @{ x as Int, y as Int }
+    1,{ x as Int, y as Int }
 
-    { x as Int, y as @Int }
+    { x as Int, y as 1,Int }
 
-    @Maybe Int
+    1,Maybe Int
+
+    1,(Text: Int)
     ```
 
 
@@ -129,14 +131,14 @@ Uniqueness typing
 
 
 * A variable whose type contains at least a (non function argument) unique, is treated as unique
-  and must be explicitly declared as unique.
+  and must be explicitly declared as unique with `@`.
 
     ```
-    @x as Maybe @Int =
+    @x as Maybe 1,Int =
         Just (mut 1)
     ```
 
-  Where `mut as a: @a` is a core function.
+  Where `mut as a: 1,a` is a core function.
 
 
 * Referencing a unique variable in any way "consumes" it
@@ -145,22 +147,26 @@ Uniqueness typing
 * Referencing a consumed variable causes a compiler error
 
     ```
-    @x = mut 1
+    @x =
+        mut 1
 
-    y = x + 1
+    y =
+        x + 1
 
-    x # Compiler error!
+    z =
+        x + 2 # Compiler error!
     ```
 
 
 * "When we construct a function with unique elements in its closure that function itself must be unique."
 
     ```
-    @x = mut 1
+    @x =
+        mut 1
 
     # `f` must be unique
     # `x` is consumed even if `f` is never called
-    @f =
+    @f as 1,(Int: Int) =
         y: x + 1
     ```
 
@@ -169,18 +175,37 @@ Uniqueness typing
 Mutation
 --------
 
+To keep things sane and consistent, the behaviour of mutation is formalized as a reassignment:
+
+    returnValue =
+        mutate @unique
+
+Must be equivalent to
+
+    returnValue & unique =
+        mutate unique
+
+Explicit reassignment is not something that I want to support, but it is the best way to describe mutability and solve issues about its behavior.
+
+The `;` marks the point in the lambda chain where the uniques are "returned and reassigned".
+
+
 
 * Uniques can be mutated in place
 
     ```
-    @x = mut 1
+    @x =
+        mut 1
 
     incrementBy 2 @x;
 
     # `x` now contains 3
     ```
 
-  A function `update as @a: (1,a: 1,a):; None` is also available.
+  Because explicit reassignment is not available, we have these core functions:
+    * `reassign as @a: (1,a: 1,a):; b with b CanBeMutable`
+    * `reassign2 as @a: @b: (1,a: 1,b: 1,a & 1,b):; c with c CanBeMutable`
+    * ...
 
 
 * A function can be defined to mutate its arguments:
@@ -233,31 +258,110 @@ Mutation
 
 
 
-
 Mutating a unique in the parent scope
 -------------------------------------
 
 * A lambda that mutates any unique belonging to an ancestor scope (ie, any unique other than its own argument or those declared in its own closure) is "tainted" by that unique
 
-* Any lambda constructed by an expression that includes a tainted value is itself tainted
+* Any expression that includes a tainted value is itself tainted
 
-* Tainted lambdas cannot be returned or assigned to uniques
+* Values containing tainted lambdas cannot be returned
+  Because mutables need to be "returned and re-assigned" this also means that tainted expressions cannot be used to mutate uniques that contain lambdas.
 
-* Tainted expressions cannot be evaluated at a point where the unique variable that taints them is consumed
-
-
+* Tainted expressions cannot be evaluated at a point where the unique variable that taints them has been consumed
 
 
 Records
 -------
 
-TODO
+* Definition and unpacking:
+    ```
+    @record = {
+        , x = aMutable
+        , y = anImmutable
+        }
+
+    { x = @aMutable, y = anImmutable } =
+        record
+    ```
+
+
+* The attribute of a mutable record can be accessed as a mutable:
+    ```
+    @record.x += 3
+    ```
+
+  Behaves exactly like:
+    ```
+    { @x, ... } = record
+    @x += 3
+    record = { x, ... }
+    ```
+
+  That would work also with an immutable, which means that
+    ```
+    a = record.y
+    ```
+
+  Does not consume `record` as long as `y` is immutable.
+
+
+  NOTE:
+
+  It works also for nested records:
+    ```
+    @record.nested.x += 1
+    ```
+
+  is shorthand for:
+    ```
+    { @nested, ... } = record
+    { @x, ... } = nested
+    @x += 3
+    nested = { @x, ... }
+    ```
+
+  NOTE:
+
+  CA can represent this with a (RecordAccess IsMutable) constructor
+  Then I can get rid of the attrPath.
+  Also, it makes `().attribute` possible.
+
+
+  NOTE: Can we use mixed records for function named parameters?
+
+    ```
+    alias SomeFunctionPars = {
+        , aMutablePar as 1,Int
+        , anImmutablePar as Int
+        }
+
+    someFunction as @SomeFunctionPars:; None =
+        @{ aMutablePar, anImmutablePar }:;
+    ```
+
+---> ISSUE <---
+What is the syntax for unpacking mutables from a mutable record argument?
+Should it be doable at all?
+
+
 
 
 Unions
 ------
 
 TODO
+
+
+
+
+Function polymorphism
+---------------------
+
+
+Maybe.map ?
+
+
 
 
 
@@ -269,7 +373,6 @@ PREVENT: loss of reference
 --------------------------
 
 `increment` can be executed arbitrarily, there is no way to decide when `counter` should be deallocated.
-
 
     ```
     variantA =
@@ -296,13 +399,10 @@ PREVENT: loss of reference
             Array.push increment @anArrayOfFunctions
     ```
 
-SolutionA: `increment` is tainted by `counter`.
+SolutionA: `increment` is tainted by `counter` and cannot be returned
 
-SolutionB: INCORRECTLY PASSES!!!!!!!!!!!
+SolutionB: `Array.push increment @anArrayOfFunctions` is tainted by `increment` and can't mutate `anArrayOfFunctions`
 
-
----> ISSUE <---
-variantB is not prevented!!!
 
 
 PREVENT: multiple consumes
@@ -333,7 +433,7 @@ PREVENT: multiple consumes 2
 
     ```
     d =
-        count =
+        @count =
             mut 0
 
         List.each list item:
@@ -341,6 +441,21 @@ PREVENT: multiple consumes 2
     ```
 
 Solution: `item: count` is itself unique, cannot be passed to `List.each`.
+
+
+PREVENT: mutable duplication
+----------------------------
+
+If `funz` can be called by passing the same unique twice, then its uniqueness is broken.
+
+    ```
+    @x =
+        mut 0
+
+    funz @x @x;
+    ```
+
+Solution: the first reference to `x` temporarily consumes it, making it unavailable for the second reference.
 
 
 ALLOW: functions that consume not-at-the-end?
