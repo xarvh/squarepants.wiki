@@ -1,4 +1,7 @@
 
+This is a *specification* of Squarepants Mutability/Uniqueness system.
+It is meant to be complete and accurate, it is **NOT** meant as newbie-friendly introduction.
+
 Squarepants implements [uniqueness typing](http://edsko.net/2017/01/08/linearity-in-haskell/) and uses it to manage in-place mutation, track variables lifetime and manage side effects.
 
 Uniqueness typing allows Squarepants to ensure that, at any given time, there is only a single reference to a particular item.
@@ -7,32 +10,11 @@ All the crunching is done at compile time, which means that, for unique values, 
 
 
 
----> ASIDE <---
-In the following notes, you will see a `;` being used.
-This is not the final version of the syntax.
-(And I don't even know how it interacts with `>>`)
-
-In fact, for the time being, it's faster to implement the system with no need to specify `;`:
-  * On a call: assume that the function is called correctly and totally
-  * On a definition: read explicit lambdas (skipping let..ins) until there isn't any more
-  * On a type def: read until there is a lambda whose output type is not a lambda
-
-However, this comes with a lot of baggage and I might end up with actually needing `;`.
-I haven't decided yet, and probably won't be able to decide until I actually use the system.
-I might even ditch auto-currying entirely in favor of going back to SP's original lambda syntax,
-maybe with arbitrary partial application.
-
-    f = fn x y z: ...
-
-    g = f 1 _ 5
-
-
-
 How does it look like?
 ======================
 
 
-### Example: managing state
+### Example: stateful loop
 
     ```
     average as [Number]: Number =
@@ -58,17 +40,16 @@ How does it look like?
 ### Example: File IO
 
     ```
-    logToFile as @IO: Text:; Result IO.Error None =
-        @io: content:;
+    logToFile as @IO: Text: Result IO.Error None =
+        @io: content:
 
-        IO.openFile @io IO.Append "blah.log";
+        IO.openFile @io IO.Append "blah.log"
         >> isOk @fileDescriptor:
 
-        IO.writeFile @io content @fileDescriptor;
+        IO.writeFile @io content @fileDescriptor
 
         # fileDescriptor is automatically closed here
     ```
-
 
 
 Rationale
@@ -82,10 +63,10 @@ Rationale
 
 * Rust-like lifetime check of resources
 
-* Uniqueness typing can be used in place of different monads (State, IO, Random...)
-  - It is easier to understand for newcomers
-  - It does not require a dedicated syntax, which means it's easier to insert it post-hoc in larger pieces of code without having to rewrite everything.
-  - However, it is less flexible than monads
+* Can replace several monads (State, IO, Random...)
+  - Monads are trickier to understand for newcomers
+  - Monads cannot be easily composed
+  - Changing a piece of code to use monads often requires re-arranging a lot of code.
 
 
 
@@ -110,52 +91,79 @@ Uniqueness typing
 -----------------
 
 
-* Types can be flagged as "unique"
+* Squarepants calls unique values "mutables", because they are used for in-place mutation.
+
+
+* Types can be flagged as "mutable"
 
     ```
-    1,Int
+    @Int
 
-    1,{ x as Int, y as Int }
+    @aTypeVariable
 
-    { x as Int, y as 1,Int }
-
-    1,Maybe Int
-
-    1,(Text: Int)
+    @(Text: Int)
     ```
 
 
-* Unique types are not interchangeable with their non-unique counterpart: using
-  a unique in place of a non-unique will result in a type error.
-  However, most algebraic operators will accept both uniques and non-uniques.
+* Mutable types are not interchangeable with their non-mutable counterpart: using
+  a mutable in place of a non-mutable will result in a type error.
+
+  However, most algebraic operators will accept both mutables and immutables.
 
 
-* A variable whose type contains at least a (non function argument) unique, is treated as unique
-  and must be explicitly declared as unique with `@`.
+* A variable with mutable type must be explicitly declared as mutable with `@`.
 
     ```
-    @x as Maybe 1,Int =
-        Just (mut 1)
+    @x as @Int =
+        mut 1
     ```
 
-  Where `mut as a: 1,a` is a core function.
+  Where `mut as a: @a` is a core function.
 
 
-* Referencing a unique variable in any way "consumes" it
-
-
-* Referencing a consumed variable causes a compiler error
+* Referencing a mutable variable "consumes" it, any reference that follows will cause a compiler error:
 
     ```
     @x =
         mut 1
 
-    y =
-        x + 1
+    @y =
+        # The first time we do it it works!
+        x
 
-    z =
-        x + 2 # Compiler error!
+    @z =
+        # But here `x` is now consumed, so we get a compiler error!
+        x
     ```
+
+  Likewise
+    ```
+    @x =
+        mut 1
+
+    @y =
+        x & x
+    ```
+  Will produce an error.
+
+  This is where the "uniqueness" comes from: they can be passed around, but not copied.
+
+
+* Functions can consume mutables by using `:-` instead of `:`
+    ```
+    consumer as Int:- None =
+        x:-
+        x
+        None
+
+
+    @x =
+        mut 1
+
+    consumer x
+    ```
+
+  When consumed the `@` is optional in annotation, definition and call, and will be removed by the formatter.
 
 
 * "When we construct a function with unique elements in its closure that function itself must be unique."
@@ -164,9 +172,9 @@ Uniqueness typing
     @x =
         mut 1
 
-    # `f` must be unique
+    # `f` must be mutable
     # `x` is consumed even if `f` is never called
-    @f as 1,(Int: Int) =
+    @f as @(Int: Int) =
         y: x + 1
     ```
 
@@ -175,37 +183,56 @@ Uniqueness typing
 Mutation
 --------
 
-To keep things sane and consistent, the behaviour of mutation is formalized as a reassignment:
 
-    returnValue =
-        mutate @unique
-
-Must be equivalent to
-
-    returnValue & unique =
-        mutate unique
-
-Explicit reassignment is not something that I want to support, but it is the best way to describe mutability and solve issues about its behavior.
-
-The `;` marks the point in the lambda chain where the uniques are "returned and reassigned".
-
-
-
-* Uniques can be mutated in place
+* Mutables can be mutated in place
 
     ```
     @x =
         mut 1
 
-    incrementBy 2 @x;
+    @x += 2
 
     # `x` now contains 3
     ```
 
-  Because explicit reassignment is not available, we have these core functions:
-    * `reassign as @a: (1,a: 1,a):; b with b CanBeMutable`
-    * `reassign2 as @a: @b: (1,a: 1,b: 1,a & 1,b):; c with c CanBeMutable`
+
+To keep things sane and consistent, the behaviour of mutation is formalized as a "reassignment":
+
+    ```
+    returnValue =
+        mutate @unique
+    ```
+
+  must be equivalent to
+
+    ```
+    returnValue & unique =
+        mutate unique
+    ```
+
+**Explicit reassignment is intentionally left out of the language,** but it is the best way to describe mutability and solve issues about its behavior.
+
+
+Something comparable to assignment can be achieved with the `reassign` core functions:
+    * `reassign as @a: (a:- @a): b with b CanBeMutable`
+    * `reassign2 as @a: @b: (a:- b:- @a & @b): c with c CanBeMutable`
     * ...
+
+
+---> ASIDE <---
+Given `fun as A: @B: C: @D: E: F` at which point of the lambda chain are the uniques re-assigned?
+
+While auto-curry is still in the language, the point is determined arbitrarily.
+This is terrible, but will change once auto-currying is removed, becoming "whenever the function ends".
+A `;` can be used in a call of a function that returns another function.
+
+
+
+
+
+
+
+
 
 
 * A function can be defined to mutate its arguments:
@@ -273,6 +300,16 @@ Mutating a unique in the parent scope
 
 Records
 -------
+
+* A record that has at least one mutable attribute is mutable itself
+
+  ...
+
+
+* Shorthand
+
+  @{} == { x as @Int, y as @Int, ... }
+
 
 * Definition and unpacking:
     ```
@@ -349,6 +386,17 @@ Should it be doable at all?
 
 Unions
 ------
+
+* A Constructor with at least a mutable argument is mutable itself
+
+* Shorthand
+
+  @Maybe Int == Maybe @Int ?
+
+  So you can't have a mutable `Maybe` containing an immutable Int?
+  I'm probably fine with that?
+
+
 
 TODO
 
