@@ -108,7 +108,7 @@ Uniqueness typing
 * Mutable types are not interchangeable with their non-mutable counterpart: using
   a mutable in place of a non-mutable will result in a type error.
 
-  However, most algebraic operators will accept both mutables and immutables.
+  However, most algebraic operators (+, -, /, \*, ...) will accept both mutables and immutables.
 
 
 * A variable with mutable type must be explicitly declared as mutable with `@`.
@@ -146,7 +146,7 @@ Uniqueness typing
     ```
   Will produce an error.
 
-  This is where the "uniqueness" comes from: they can be passed around, but not copied.
+  This is where the "uniqueness" comes from: they can be passed around, but not duplicated.
 
 
 * Functions can consume mutables by using `:-` instead of `:`
@@ -166,7 +166,7 @@ Uniqueness typing
   When consumed the `@` is optional in annotation, definition and call, and will be removed by the formatter.
 
 
-* "When we construct a function with unique elements in its closure that function itself must be unique."
+* "When we construct a function with mutable elements in its closure that function itself must be mutable."
 
     ```
     @x =
@@ -178,6 +178,7 @@ Uniqueness typing
         y: x + 1
     ```
 
+    Just like any other mutable value, referencing a mutable function, including calling it, will consume it.
 
 
 Mutation
@@ -195,8 +196,10 @@ Mutation
     # `x` now contains 3
     ```
 
+  Mutation does NOT consume the mutable, but requires the mutable not to be consumed.
 
-To keep things sane and consistent, the behaviour of mutation is formalized as a "reassignment":
+
+To keep things sane and consistent, the behaviour of mutation is formalized as a "reassignment" of a consumed variable:
 
     ```
     returnValue =
@@ -213,7 +216,7 @@ To keep things sane and consistent, the behaviour of mutation is formalized as a
 **Explicit reassignment is intentionally left out of the language,** but it is the best way to describe mutability and solve issues about its behavior.
 
 
-Something comparable to assignment can be achieved with the `reassign` core functions:
+Something comparable to re-assignment can be achieved with the `reassign` core functions:
     * `reassign as @a: (a:- @a): b with b CanBeMutable`
     * `reassign2 as @a: @b: (a:- b:- @a & @b): c with c CanBeMutable`
     * ...
@@ -227,99 +230,145 @@ This is terrible, but will change once auto-currying is removed, becoming "whene
 A `;` can be used in a call of a function that returns another function.
 
 
-
-
-
-
-
-
-
-
-* A function can be defined to mutate its arguments:
+* A function can be defined to mutate its arguments.
 
     ```
-    funz as A: @B: C: @D:; E: F =
-        a:
+    funz as @A: None =
+        @a:
 
-        @b:
-            # `b` can be referenced from here on
-        c:
+        mutateAnA @a
 
-        @d:;
-            # `d` can be referenced from here on
-
-            # Notice that `@d:;` ends with `;`
-            # This means that after this block, `b` and `d` won't be available any more.
-
-        e:
-            # Mutating `b` or `d` here results in a compiler error.
+        None
     ```
 
-
-* In both the type annotation and the implementation, `@` flags the argument as mutating.
-  If the type is not unique already, it will be made wholly unique.
+  In both the type annotation and the implementation parameter, `@` flags the argument as mutating.
+  `@` is also used for the mutable call.
 
 
 * Calling a function that mutates a unique variable temporarily consumes the variable.
-  The `:;` flags the lambda after which the flagged uniques are re-assigned.
-  The single `;` does the same for the function call.
-
-  For example, assuming `funz2 as @a: @a:; @a:; a`
 
     ```
-    funz2 @a @a; @b
+    funz2 @a @a
     ```
 
   is invalid, because the second reference to `a` happens while the first reference has already consumed it.
 
-  At the same time:
-
+---> ASIDE <---
+Once auto-currying is eliminated, we can use `;` to delimit where a call to a function end and the call to the returned function starts:
+For example, assuming `funz2 as @a, @a: @a: a`
     ```
-    funz @a @b; @b
+    funz2 @a @b; @b
     ```
-
-  is valid, because the second `b` is referenced after the first has been re-assigned.
-
-
-* Functions that mutate their arguments cannot be auto-curried; partial calls before the `;` will result in a compiler error.
+  is valid, because the second reference to `b` happens after the first `b` has been re-assigned.
 
 
+* Functions that mutate their arguments cannot be auto-curried; partial calls will result in a compiler error.
 
-Mutating a unique in the parent scope
+
+
+Mutating a variable in the parent scope
 -------------------------------------
 
-* A lambda that mutates any unique belonging to an ancestor scope (ie, any unique other than its own argument or those declared in its own closure) is "tainted" by that unique
+* A function that mutates any mutable belonging to an ancestor scope (ie, any mutable other than its own argument or those declared in its own closure) is "tainted" by that mutable
+    ```
+    @x =
+        mut 1
+
+    # f is tainted by x
+    f =
+        n:
+        @x += a
+    ```
 
 * Any expression that includes a tainted value is itself tainted
 
-* Values containing tainted lambdas cannot be returned
-  Because mutables need to be "returned and re-assigned" this also means that tainted expressions cannot be used to mutate uniques that contain lambdas.
+* Values containing tainted function cannot be returned
+  Because mutables need to be "returned and re-assigned" this also means that tainted expressions cannot be used to mutate variables that contain functions.
+    ```
+    addFunctions as @Array (Int: Int): None =
+        @functions:
 
-* Tainted expressions cannot be evaluated at a point where the unique variable that taints them has been consumed
+        @x =
+            mut 1
+
+        f as Int: Int =
+            n:
+            @x += a
+            n
+
+        # This will cause a compiler error!
+        Array.push f @functions
+
+        None
+    ```
+
+* Tainted expressions cannot be evaluated at a point where the mutable that taints them has been consumed
+    ```
+    @x =
+        mut 1
+
+    # f is tainted by x
+    f =
+        n:
+        @x += a
+
+    @y =
+        x
+
+    # This will cause a compiler error, because `x` is consumed
+    f 0
+    ```
 
 
 Records
 -------
 
-* A record that has at least one mutable attribute is mutable itself
-
-  ...
-
-
-* Shorthand
-
-  @{} == { x as @Int, y as @Int, ... }
-
-
-* Definition and unpacking:
+* A record that has at least one mutable attribute is itself mutable
     ```
-    @record = {
-        , x = aMutable
-        , y = anImmutable
-        }
+    # r is mutable
+    @r as { x as Int, y as @Int } =
+        { x = 0, y = mut 0 }
+    ```
 
-    { x = @aMutable, y = anImmutable } =
-        record
+* `@` in front of a record makes all the record attributes mutable
+
+    This:
+    ```
+    @r as @{ x as Int, y as Int } =
+        mut { x = 0, y = 0 }
+    ```
+    is equivalent to this:
+    ```
+    @r as { x as @Int, y as @Int } =
+        { x = mut 0, y = mut 0 }
+    ```
+
+    This means that we can't define a mutable record with only immutable attributes.
+    This is a limitation, but hopefully it won't be a practical issue.
+
+
+* An immutable attribute of a mutable record can be unpacked to an immutable
+    ```
+    @r = { x = 0, y = mut 1 }
+
+    { x = immutableX, y = @mutableY } =
+        r
+
+    # r is consumed
+    # `immutableX` has type `Number`
+    # `mutableY` has type `@Number`
+    ```
+
+    Alternatively:
+    ```
+    @r = { x = 0, y = mut 1 }
+
+    { x, @y } =
+        r
+
+    # r is consumed
+    # `x` has type `Number`
+    # `y` has type `@Number`
     ```
 
 
@@ -328,59 +377,67 @@ Records
     @record.x += 3
     ```
 
-  Behaves exactly like:
+  This must behaves exactly as:
     ```
     { @x, ... } = record
     @x += 3
     record = { x, ... }
     ```
 
-  That would work also with an immutable, which means that
+  This means that while @record.x is being used, `record` is temporarily consumed.
+    ```
+    doStuff @record.x @record.y
+    ```
+  will produce an error, because `record` is temporarily consumed by the first argument.
+
+  ---> FUTURE <---
+  We can allow for the same call to unpack more than one attribute, but for now we can get away without that.
+
+
+  Immutables can be unpacked the same way, which means that
     ```
     a = record.y
     ```
+  does not consume `record` as long as `y` is immutable.
 
-  Does not consume `record` as long as `y` is immutable.
-
-
-  NOTE:
-
-  It works also for nested records:
-    ```
-    @record.nested.x += 1
-    ```
-
-  is shorthand for:
-    ```
-    { @nested, ... } = record
-    { @x, ... } = nested
-    @x += 3
-    nested = { @x, ... }
-    ```
 
   NOTE:
-
-  CA can represent this with a (RecordAccess IsMutable) constructor
+  The Canonical AST can represent this with a (RecordAccess IsMutable) constructor.
   Then I can get rid of the attrPath.
   Also, it makes `().attribute` possible.
 
 
-  NOTE: Can we use mixed records for function named parameters?
+
+---> minor issue <---
+An important use for records is as named arguments for function parameters.
+
+With the system currently specced, this is cluncky and does not work well with mutation.
 
     ```
     alias SomeFunctionPars = {
-        , aMutablePar as 1,Int
+        , aMutablePar as @Int
         , anImmutablePar as Int
         }
 
-    someFunction as @SomeFunctionPars:; None =
-        @{ aMutablePar, anImmutablePar }:;
+    someFunction as @SomeFunctionPars: None =
+        @{ aMutablePar, anImmutablePar }:
+
+
+    scope =
+        @aMutablePar =
+            mut thing
+
+        someOtherThing =
+            ...
+
+        # THIS IS NOT (yet?) VALID SYNTAX
+        someFunction {
+            , @aMutablePar
+            , anImmutablePar
+            }
     ```
 
----> ISSUE <---
-What is the syntax for unpacking mutables from a mutable record argument?
-Should it be doable at all?
-
+Something like this would be a very nice to have, but right now I can't think of any clean way to do it.
 
 
 
@@ -388,6 +445,12 @@ Unions
 ------
 
 * A Constructor with at least a mutable argument is mutable itself
+
+
+  ---> What about an Array of immutables? <---
+
+
+
 
 * Shorthand
 
