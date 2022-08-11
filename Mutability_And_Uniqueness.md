@@ -330,23 +330,6 @@ Records
         { x = 0, y = mut 0 }
     ```
 
-* `@` in front of a record makes all the record attributes mutable
-
-    This:
-    ```
-    @r as @{ x as Int, y as Int } =
-        mut { x = 0, y = 0 }
-    ```
-    is equivalent to this:
-    ```
-    @r as { x as @Int, y as @Int } =
-        { x = mut 0, y = mut 0 }
-    ```
-
-    This means that we can't define a mutable record with only immutable attributes.
-    This is a limitation, but hopefully it won't be a practical issue.
-
-
 * An immutable attribute of a mutable record can be unpacked to an immutable
     ```
     @r = { x = 0, y = mut 1 }
@@ -444,25 +427,56 @@ Something like this would be a very nice to have, but right now I can't think of
 Unions
 ------
 
-* A Constructor with at least a mutable argument is mutable itself
+* Constructors that take at least one mutable argument will produce a mutable version of their type
+    ```
+    union Something =
+        , Mutable @Int
+        , Immutable Int
+
+    @m as @Something =
+        Mutable (mut 0)
+
+    i as Something =
+        Immutable 1
+    ```
 
 
-  ---> What about an Array of immutables? <---
+* Union type tyvar arguments always have the CanBeMutable flag
+    ```
+    union Result error payload =
+        , Err error
+        , Ok payload
+
+    @ok as Result error @Int =
+        Ok (mut 0)
+
+    @err as Result Text @payload =
+        Err ""
+    ```
 
 
+* Mutable unions can be unpacked to immutable constructor arguments
+    ```
+    union Blah a =
+        , X @Int
+        , Y Int
+        , Z Int a
 
 
-* Shorthand
+    meh as Blah @Int:- Text =
+        blah:-
 
-  @Maybe Int == Maybe @Int ?
+        try blah as
 
-  So you can't have a mutable `Maybe` containing an immutable Int?
-  I'm probably fine with that?
+            X @m:
+                "m is mutable"
 
+            Y i:
+                "i is immutable"
 
-
-TODO
-
+            Z i m:
+                "m is mutable, i is not"
+    ```
 
 
 
