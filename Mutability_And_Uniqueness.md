@@ -225,8 +225,12 @@ Something comparable to re-assignment can be achieved with the `reassign` core f
 ---> ASIDE <---
 Given `fun as A: @B: C: @D: E: F` at which point of the lambda chain are the uniques re-assigned?
 
-While auto-curry is still in the language, the point is determined arbitrarily.
-This is terrible, but will change once auto-currying is removed, becoming "whenever the function ends".
+While auto-curry is still in the language, the point is determined according to these rules:
+  * On a call: assume that the function is called correctly and totally
+  * On a definition: read explicit lambdas (skipping let..ins) until there isn't any more
+  * On a type def: read until there is a lambda whose output type is not a lambda
+
+These are both confusing and limiting, but will change once auto-currying is removed, becoming "whenever the function ends".
 A `;` can be used in a call of a function that returns another function.
 
 
@@ -267,7 +271,7 @@ For example, assuming `funz2 as @a, @a: @a: a`
 
 
 Mutating a variable in the parent scope
--------------------------------------
+---------------------------------------
 
 * A function that mutates any mutable belonging to an ancestor scope (ie, any mutable other than its own argument or those declared in its own closure) is "tainted" by that mutable
     ```
@@ -441,7 +445,7 @@ Unions
     ```
 
 
-* Union type tyvar arguments always have the CanBeMutable flag
+* Union type tyvar arguments always have the CanBeMutable flag (see below)
     ```
     union Result error payload =
         , Err error
@@ -479,14 +483,22 @@ Unions
     ```
 
 
-
 Function polymorphism
 ---------------------
 
+    ```
+    map as (a:- b): Maybe a:- Maybe b with a, b CanBeMutable =
+        ...
+    ```
 
-Maybe.map ?
+---> ISSUE <---
+In the given example, `a` and `b` cannot be independently mutable.
+They must be either both mutable, either both immutable.
+If I understand correctly, Clean expresses this as something like `a <= b` which is both mathematically beautiful and confusing.
+I could probably use something like `with (a, b) CanBeMutable`?
+It also depends how much of a pain is it to implement it.
 
-
+For the time being I might also be able to get away without this polymorphism.
 
 
 

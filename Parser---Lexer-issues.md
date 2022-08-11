@@ -49,3 +49,28 @@
             statementDependencies envX statement
             >> Tuple.mapSecond (merge depsAccum)
         >> Tuple.second
+
+
+* Non-auto curried syntax
+
+    ```
+    # Unique
+    @Int
+    @(A: B)
+
+    # Definition
+    fun = a, Constructor x y, { r, p = q }:
+
+    # Annotation
+    fun as A, Union B C, { r as R, p as P }:
+
+    # Call
+    fun a (Constructor x y) { r, p }
+
+    # Union Constructor
+    Constructor A B C
+    ```
+
+    `call _ x _` ----> `a, b: call a x b`
+    `try _ as ...` ----> `x: try x as ...`
+
