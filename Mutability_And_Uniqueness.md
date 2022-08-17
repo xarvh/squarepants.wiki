@@ -24,7 +24,7 @@ How does it look like?
         @total as @Number =
             mut 0
 
-        @count as @Int =
+        @count as @Number =
             mut 0
 
         List.each numbers number:
@@ -151,11 +151,10 @@ Uniqueness typing
 
 * Functions can consume mutables by using `:-` instead of `:`
     ```
-    consumer as Int:- None =
+    consumer as @Int:- None =
         x:-
         x
         None
-
 
     @x =
         mut 1
@@ -272,6 +271,59 @@ For example, assuming `funz2 as @a, @a: @a: a`
 
 Mutating a variable in the parent scope
 ---------------------------------------
+
+
+    ```
+    blah =
+        @m:
+        item:
+
+        @m += 1
+        item + 1
+
+    # This is not valid, `blah` cannot be partially called
+    List.map (blah @mu) list
+    ```
+
+
+    ```
+    res =
+        list >> List.map item:
+              @m += 1
+              item + 2
+
+        |
+        |
+        v
+
+    res & m =
+        list >> List.map m item: m:
+              item + 2 & m + 1
+    ```
+
+
+    "`meh` requires `m` to be in scope"
+    ```
+    @m =
+        ...
+
+    meh =
+        item:
+            @m += 1
+            item + 2
+
+    meh
+    ```
+
+
+
+---> ISSUE? <---
+aFunction (returnsALambda @mutable) @mutable (returnsALambda @mutable)
+
+
+
+TODO: reword "tainted" to "requires"
+
 
 * A function that mutates any mutable belonging to an ancestor scope (ie, any mutable other than its own argument or those declared in its own closure) is "tainted" by that mutable
     ```
@@ -485,6 +537,8 @@ Unions
 
 Function polymorphism
 ---------------------
+
+---> This is probably something I can implement afterwards if I actually need it <---
 
     ```
     map as (a:- b): Maybe a:- Maybe b with a, b CanBeMutable =
