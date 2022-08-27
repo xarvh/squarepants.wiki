@@ -20,7 +20,8 @@ How does it look like?
     average as [Number]: Number =
         numbers:
 
-        # The core function `mut` transforms an immutable value in a mutable one
+        # The core function `mut` transforms an immutable value in a unique one
+        # Unique values can be changed in place, ie, "mutated"
         @total as @Number =
             mut 0
 
@@ -31,7 +32,7 @@ How does it look like?
             @total += number
             @count += 1
 
-        # Most algebraic operators accept both immutable and mutable values
+        # Most algebraic operators accept both immutable and unique values
         # Also in Squarepants division by 0 yields 0
         @total / @count
     ```
@@ -73,11 +74,11 @@ Rationale
 Design requirements and considerations
 ======================================
 
-* Forbid global mutables
+* Forbid global uniques
 
-* Prevent losing references to mutables: we should always know exactly when to deallocate them
+* Prevent losing references to uniques: we should always know exactly when to deallocate them
 
-* Mutations and mutable variables should visibly stand out in the code
+* Mutation should visibly stand out in the code
 
 * All things being equal, a system that it is easy to understand is better than a system that is powerful
 
@@ -87,14 +88,22 @@ Specification
 =============
 
 
+Terminology
+-----------
+
+Values in Squarepants can be either "unique" or "immutable".
+
+Unique values must be referenced by exactly one variable at the time, but they can be mutated.
+
+Immutable value can be safely duplicated across variables and expressions, but are constant and cannot be mutated.
+
+
+
 Uniqueness typing
 -----------------
 
 
-* Squarepants calls unique values "mutables", because they are used for in-place mutation.
-
-
-* Types can be flagged as "mutable"
+* Types can be flagged as "unique"
 
     ```
     @Int
@@ -105,13 +114,13 @@ Uniqueness typing
     ```
 
 
-* Mutable types are not interchangeable with their non-mutable counterpart: using
-  a mutable in place of a non-mutable will result in a type error.
+* Unique types are not interchangeable with their immutable counterpart: using
+  an unique in place of an immutable will result in a type error.
 
-  However, most algebraic operators (+, -, /, \*, ...) will accept both mutables and immutables.
+  However, most algebraic operators (+, -, /, \*, ...) will accept both uniques and immutables.
 
 
-* A variable with mutable type must be explicitly declared as mutable with `@`.
+* A variable with unique type must be explicitly declared as unique with `@`.
 
     ```
     @x as @Int =
@@ -121,7 +130,7 @@ Uniqueness typing
   Where `mut as a: @a` is a core function.
 
 
-* Referencing a mutable variable "consumes" it, any reference that follows will cause a compiler error:
+* Referencing a unique variable "transfers" its value out of the variable; the variable cannot be used any more and referencing it again in the code will cause a compiler error:
 
     ```
     @x =
@@ -132,7 +141,7 @@ Uniqueness typing
         x
 
     @z =
-        # But here `x` is now consumed, so we get a compiler error!
+        # But here `x` is now tranferred, so we get a compiler error!
         x
     ```
 
@@ -146,7 +155,7 @@ Uniqueness typing
     ```
   Will produce an error.
 
-  This is where the "uniqueness" comes from: they can be passed around, but not duplicated.
+  This is where the "uniqueness" comes from: unique values can be passed around, but not duplicated.
 
 
 * Functions can consume mutables by using `:-` instead of `:`
