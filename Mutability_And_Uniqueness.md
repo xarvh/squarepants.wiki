@@ -20,13 +20,13 @@ How does it look like?
     average as [Number]: Number =
         numbers:
 
-        # The core function `mut` transforms an immutable value in a unique one
+        # The core function `uni` transforms an immutable value in a unique one
         # Unique values can be changed in place, ie, "mutated"
         @total as @Number =
-            mut 0
+            uni 0
 
         @count as @Number =
-            mut 0
+            uni 0
 
         List.each numbers number:
             @total += number
@@ -106,11 +106,11 @@ Uniqueness typing
 * Types can be flagged as "unique"
 
     ```
-    @Int
+    !Int
 
-    @aTypeVariable
+    !aTypeVariable
 
-    @(Text: Int)
+    !(Text: Int)
     ```
 
 
@@ -120,37 +120,37 @@ Uniqueness typing
   However, most algebraic operators (+, -, /, \*, ...) will accept both uniques and immutables.
 
 
-* A variable with unique type must be explicitly declared as unique with `@`.
+* A variable with unique type must be explicitly declared as unique with `!`.
 
     ```
-    @x as @Int =
-        mut 1
+    !x as !Int =
+        uni 1
     ```
 
-  Where `mut as a: @a` is a core function.
+  Where `uni as a: !a` is a core function.
 
 
-* Referencing a unique variable "transfers" its value out of the variable; the variable cannot be used any more and referencing it again in the code will cause a compiler error:
+* Referencing a unique variable *spends* it, which means that referencing the variable again will cause a compiler error.
 
     ```
-    @x =
-        mut 1
+    !x =
+        uni 1
 
-    @y =
+    !y =
         # The first time we do it it works!
         x
 
-    @z =
+    !z =
         # But here `x` is now tranferred, so we get a compiler error!
         x
     ```
 
   Likewise
     ```
-    @x =
-        mut 1
+    !x =
+        uni 1
 
-    @y =
+    !y =
         x & x
     ```
   Will produce an error.
@@ -158,148 +158,112 @@ Uniqueness typing
   This is where the "uniqueness" comes from: unique values can be passed around, but not duplicated.
 
 
-* Functions can consume mutables by using `:-` instead of `:`
-    ```
-    consumer as @Int:- None =
-        x:-
-        x
-        None
-
-    @x =
-        mut 1
-
-    consumer x
-    ```
-
-  When consumed the `@` is optional in annotation, definition and call, and will be removed by the formatter.
-
-
-* "When we construct a function with mutable elements in its closure that function itself must be mutable."
+* "When we construct a function with unique elements in its closure that function itself must be mutable."
 
     ```
-    @x =
-        mut 1
+    !x =
+        uni 1
 
     # `f` must be mutable
-    # `x` is consumed even if `f` is never called
-    @f as @(Int: Int) =
+    # `x` is spent even if `f` is never called
+    !f as !(Int: Int) =
         y: x + 1
     ```
 
-    Just like any other mutable value, referencing a mutable function, including calling it, will consume it.
+    Just like any other mutable value, referencing a mutable function, including calling it, will spend it.
 
 
-Mutation
---------
+Reassignment and Recycling
+--------------------------
 
 
-* Mutables can be mutated in place
-
-    ```
-    @x =
-        mut 1
-
-    @x += 2
-
-    # `x` now contains 3
-    ```
-
-  Mutation does NOT consume the mutable, but requires the mutable not to be consumed.
-
-
-To keep things sane and consistent, the behaviour of mutation is formalized as a "reassignment" of a consumed variable:
+* A spent variable can be reassigned:
 
     ```
-    returnValue =
-        mutate @unique
+    !x =
+        uni 0
+
+    someFunction x
+
+    x @=
+        uni 0
     ```
 
-  must be equivalent to
+  Reassigning a non-spent variable will cause a compiler error.
+
+
+* Certain functions *recycle* uniques instead of spending them:
 
     ```
-    returnValue & unique =
-        mutate unique
+    !x =
+        uni 1
+
+    incrementByOne @x
+
+    # `x` now contains 2 and can be used again
     ```
 
-**Explicit reassignment is intentionally left out of the language,** but it is the best way to describe mutability and solve issues about its behavior.
+  Recycling should be thought of as an implicit re-assignment, which means that
+  *as far as uniqueness checking is concerned*
+    ```
+    incrementByOne @x
+    ```
+  is equivalent to
+    ```
+    x = incrementByOne x
+    ```
+
+  ASIDE:
+  This recycling feature is why the language is dropping auto-currying:
+  for a function with more than one argument we need to be able to determine *when*
+  the reassignment takes place.
+  With non-automatically curried functions, we have an obvious place where to do this.
+
+  While auto-curry is still in the language, the re-assignment point is determined according to these rules:
+    * On a call: assume that the function is called correctly and totally
+    * On a definition: read explicit lambdas (skipping let..ins) until there isn't any more
+    * On a type def: read until there is a lambda whose output type is not a lambda
+    -> Functions that mutate their arguments cannot be auto-curried; partial calls will result in a compiler error.
 
 
-Something comparable to re-assignment can be achieved with the `reassign` core functions:
-    * `reassign as @a: (a:- @a): b with b CanBeMutable`
-    * `reassign2 as @a: @b: (a:- b:- @a & @b): c with c CanBeMutable`
-    * ...
-
-
----> ASIDE <---
-Given `fun as A: @B: C: @D: E: F` at which point of the lambda chain are the uniques re-assigned?
-
-While auto-curry is still in the language, the point is determined according to these rules:
-  * On a call: assume that the function is called correctly and totally
-  * On a definition: read explicit lambdas (skipping let..ins) until there isn't any more
-  * On a type def: read until there is a lambda whose output type is not a lambda
-
-These are both confusing and limiting, but will change once auto-currying is removed, becoming "whenever the function ends".
-A `;` can be used in a call of a function that returns another function.
-
-
-* A function can be defined to mutate its arguments.
+* Recycling functions are defined by replacing the `!` in the argument with an `@`, and must guarantee
+  that at the end of their execution the recycled unique is non-spent.
 
     ```
-    funz as @A: None =
+    aFunction as @Int: None =
         @a:
 
-        mutateAnA @a
+        a @= a + 1
 
         None
     ```
 
   In both the type annotation and the implementation parameter, `@` flags the argument as mutating.
-  `@` is also used for the mutable call.
 
 
-* Calling a function that mutates a unique variable temporarily consumes the variable.
-
-    ```
-    funz2 @a @a
-    ```
-
-  is invalid, because the second reference to `a` happens while the first reference has already consumed it.
-
----> ASIDE <---
-Once auto-currying is eliminated, we can use `;` to delimit where a call to a function end and the call to the returned function starts:
-For example, assuming `funz2 as @a, @a: @a: a`
-    ```
-    funz2 @a @b; @b
-    ```
-  is valid, because the second reference to `b` happens after the first `b` has been re-assigned.
-
-
-* Functions that mutate their arguments cannot be auto-curried; partial calls will result in a compiler error.
-
-
-
-Mutating a variable in the parent scope
----------------------------------------
-
+* Calling a function that recycles a unique variable temporarily spends the variable.
 
     ```
-    blah =
-        @m:
-        item:
-
-        @m += 1
-        item + 1
-
-    # This is not valid, `blah` cannot be partially called
-    List.map (blah @mu) list
+    funz @a @a
     ```
 
+  is invalid, because the second reference to `a` happens while the first reference has already spent it.
+
+  (Remember that the uniqueness checker considers `funz @a @a` equivalent to `a = funz a a`, which is invalid).
+
+
+
+Recycling a variable in the parent scope
+----------------------------------------
+
+* Functions can recycle a variable from the parent scope.
+  The uniqueness check behaves as if the function took an extra, implicit parameter.
 
     ```
-    res =
+    result =
         list >> List.map item:
-              @m += 1
-              item + 2
+            @m += 1
+            item + 2
 
         |
         |
@@ -310,74 +274,75 @@ Mutating a variable in the parent scope
               item + 2 & m + 1
     ```
 
+  This means that the function can be used only in the scope where the unique is declared,
+  because otherwise it would not be possible to pass it.
 
-    "`meh` requires `m` to be in scope"
+
+* We say that a function that recycles any unique belonging to an ancestor scope (ie, any unique other than its own argument or those declared in its own closure) is *requires* that unique.
     ```
-    @m =
-        ...
+    !x =
+        uni 1
 
-    meh =
-        item:
-            @m += 1
-            item + 2
-
-    meh
-    ```
-
-
-
----> ISSUE? <---
-aFunction (returnsALambda @mutable) @mutable (returnsALambda @mutable)
-
-
-
-TODO: reword "tainted" to "requires"
-
-
-* A function that mutates any mutable belonging to an ancestor scope (ie, any mutable other than its own argument or those declared in its own closure) is "tainted" by that mutable
-    ```
-    @x =
-        mut 1
-
-    # f is tainted by x
+    # f requires x
     f =
         n:
         @x += a
     ```
 
-* Any expression that includes a tainted value is itself tainted
+* A expression requires all the requirements of its sub-expressions.
 
-* Values containing tainted function cannot be returned
-  Because mutables need to be "returned and re-assigned" this also means that tainted expressions cannot be used to mutate variables that contain functions.
+* Expressions with any such requirement cannot be returned.
+
+  --> A function call that recycles a unique also adds all its requirements to the unique.
+  This is a result of the correspondence between recycling and "return and reassign":
+    ```
+    doStuff variableWithRequirements @x
+    ```
+  should be thought as
+    ```
+    x = doStuff variableWithRequirements x
+    ```
+  which means that the reassigned value of x inherits all the requirements of `variableWithRequirements`.
+
+  --> Functions cannot add requirements to the arguments they recycle
+  Again, this is a consequence of the "return and reassign" equivalence:
+
     ```
     addFunctions as @Array (Int: Int): None =
         @functions:
 
         @x =
-            mut 1
+            uni 1
 
         f as Int: Int =
             n:
             @x += a
             n
 
-        # This will cause a compiler error!
         Array.push f @functions
-
-        None
     ```
 
-* Tainted expressions cannot be evaluated at a point where the mutable that taints them has been consumed
-    ```
-    @x =
-        mut 1
+  `f` requires `x`.
 
-    # f is tainted by x
+  `Array.push f @functions` uses `f`, and therefore it too requires `x`.
+
+  `Array.push f @functions` should be thought as `functions = Array.push f functions`, which means that
+  the reassigned `functions` value also requires `x`.
+
+  `addFunctions` must return `functions`, but since the latter has requirements, `addFunctions` is invalid.
+
+
+* Expressions with requirements cannot be evaluated at a point where the mutable that taints them has been consumed
+    ```
+    !x =
+        uni 1
+
+    # f requires x
     f =
         n:
         @x += a
 
-    @y =
+    !y =
         x
 
     # This will cause a compiler error, because `x` is consumed
@@ -390,28 +355,28 @@ Records
 
 * A record that has at least one mutable attribute is itself mutable
     ```
-    # r is mutable
-    @r as { x as Int, y as @Int } =
-        { x = 0, y = mut 0 }
+    # r is unique
+    !r as { x as Int, y as !Int } =
+        { x = 0, y = uni 0 }
     ```
 
 * An immutable attribute of a mutable record can be unpacked to an immutable
     ```
-    @r = { x = 0, y = mut 1 }
+    !r = { x = 0, y = uni 1 }
 
     { x = immutableX, y = @mutableY } =
         r
 
     # r is consumed
     # `immutableX` has type `Number`
-    # `mutableY` has type `@Number`
+    # `mutableY` has type `!Number`
     ```
 
     Alternatively:
     ```
-    @r = { x = 0, y = mut 1 }
+    !r = { x = 0, y = uni 1 }
 
-    { x, @y } =
+    { x, !y } =
         r
 
     # r is consumed
@@ -473,7 +438,7 @@ With the system currently specced, this is cluncky and does not work well with m
 
     scope =
         @aMutablePar =
-            mut thing
+            uni thing
 
         someOtherThing =
             ...
@@ -499,7 +464,7 @@ Unions
         , Immutable Int
 
     @m as @Something =
-        Mutable (mut 0)
+        Mutable (uni 0)
 
     i as Something =
         Immutable 1
@@ -513,7 +478,7 @@ Unions
         , Ok payload
 
     @ok as Result error @Int =
-        Ok (mut 0)
+        Ok (uni 0)
 
     @err as Result Text @payload =
         Err ""
@@ -528,8 +493,8 @@ Unions
         , Z Int a
 
 
-    meh as Blah @Int:- Text =
-        blah:-
+    meh as Blah !Int: Text =
+        !blah:
 
         try blah as
 
@@ -550,7 +515,7 @@ Function polymorphism
 ---> This is probably something I can implement afterwards if I actually need it <---
 
     ```
-    map as (a:- b): Maybe a:- Maybe b with a, b CanBeMutable =
+    map as (a: b): Maybe a: Maybe b with a, b CanBeUnique =
         ...
     ```
 
@@ -559,7 +524,7 @@ In the given example, `a` and `b` cannot be independently mutable.
 They must be either both mutable, either both immutable.
 If I understand correctly, Clean expresses this as something like `a <= b` which is both mathematically beautiful and confusing.
 I could probably use something like `with (a, b) CanBeMutable`?
-It also depends how much of a pain is it to implement it.
+It also depends how much of a pain it is to implement it.
 
 For the time being I might also be able to get away without this polymorphism.
 
@@ -577,7 +542,7 @@ PREVENT: loss of reference
     ```
     variantA =
         @counter =
-            mut 0
+            uni 0
 
         increment =
             None:
@@ -590,7 +555,7 @@ PREVENT: loss of reference
         @anArrayOfFunctions:
 
             @counter =
-                mut 0
+                uni 0
 
             increment as None: None =
                 None:
@@ -634,7 +599,7 @@ PREVENT: multiple consumes 2
     ```
     d =
         @count =
-            mut 0
+            uni 0
 
         List.each list item:
             count
@@ -650,7 +615,7 @@ If `funz` can be called by passing the same unique twice, then its uniqueness is
 
     ```
     @x =
-        mut 0
+        uni 0
 
     funz @x @x;
     ```
@@ -671,7 +636,7 @@ ALLOW: mutate variable from ancestor scope
 
     variantA =
         @count =
-            mut 0
+            uni 0
 
         List.each list item:
             @count += 1
