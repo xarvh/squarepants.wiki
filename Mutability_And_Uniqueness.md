@@ -332,7 +332,7 @@ Recycling a variable in the parent scope
   `addFunctions` must return `functions`, but since the latter has requirements, `addFunctions` is invalid.
 
 
-* Expressions with requirements cannot be evaluated at a point where the mutable that taints them has been consumed
+* Expressions with requirements cannot be evaluated at a point where the unique they require has been consumed
     ```
     !x =
         uni 1
@@ -353,9 +353,9 @@ Recycling a variable in the parent scope
 Records
 -------
 
-* A record that has at least one mutable attribute is itself mutable
+* A record that has at least one unique attribute is itself unique
     ```
-    # r is unique
+    # r is unique because y is unique
     !r as { x as Int, y as !Int } =
         { x = 0, y = uni 0 }
     ```
@@ -364,7 +364,7 @@ Records
     ```
     !r = { x = 0, y = uni 1 }
 
-    { x = immutableX, y = @mutableY } =
+    { x = immutableX, y = !mutableY } =
         r
 
     # r is consumed
@@ -381,23 +381,23 @@ Records
 
     # r is consumed
     # `x` has type `Number`
-    # `y` has type `@Number`
+    # `y` has type `!Number`
     ```
 
 
-* The attribute of a mutable record can be accessed as a mutable:
+* The attribute of an unique record can be recycled directly:
     ```
     @record.x += 3
     ```
 
-  This must behaves exactly as:
+  This behaves exactly as:
     ```
-    { @x, ... } = record
+    { !x, ... } = record
     @x += 3
     record = { x, ... }
     ```
 
-  This means that while @record.x is being used, `record` is temporarily consumed.
+  This means that while record.x is being used, `record` is temporarily consumed.
     ```
     doStuff @record.x @record.y
     ```
@@ -415,20 +415,20 @@ Records
 
 
   NOTE:
-  The Canonical AST can represent this with a (RecordAccess IsMutable) constructor.
-  Then I can get rid of the attrPath.
+  The Canonical AST can represent this with a (RecordAccess IsUnique) constructor.
+  Then I can get rid of the attrPath for everything but recycled arguments?
   Also, it makes `().attribute` possible.
 
 
 
----> minor issue <---
+---> NON-BLOCKING ISSUE <---
 An important use for records is as named arguments for function parameters.
 
-With the system currently specced, this is cluncky and does not work well with mutation.
+With the system currently specced, this is cluncky and does not work well with recycling.
 
     ```
     alias SomeFunctionPars = {
-        , aMutablePar as @Int
+        , aMutablePar as !Int
         , anImmutablePar as Int
         }
 
@@ -437,7 +437,7 @@ With the system currently specced, this is cluncky and does not work well with m
 
 
     scope =
-        @aMutablePar =
+        !aMutablePar =
             uni thing
 
         someOtherThing =
@@ -451,6 +451,33 @@ With the system currently specced, this is cluncky and does not work well with m
     ```
 
 Something like this would be a very nice to have, but right now I can't think of any clean way to do it.
+
+
+    !anUnique = ...
+    anImmutable = ...
+
+
+    someFunction { @anUnique, anImmutable }
+
+    --->
+
+    { anUnique } @= someFunction { anUnique, anImmutable }
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
