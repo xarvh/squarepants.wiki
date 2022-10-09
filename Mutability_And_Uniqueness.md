@@ -185,7 +185,7 @@ Reassignment and Recycling
 
     someFunction x
 
-    x @=
+    @x =
         uni 0
     ```
 
@@ -233,7 +233,7 @@ Reassignment and Recycling
     aFunction as @Int: None =
         @a:
 
-        a @= a + 1
+        @a = a + 1
 
         None
     ```
@@ -420,63 +420,24 @@ Records
   Also, it makes `().attribute` possible.
 
 
-
----> NON-BLOCKING ISSUE <---
+---> minor, non-blocking issue <---
 An important use for records is as named arguments for function parameters.
 
-With the system currently specced, this is cluncky and does not work well with recycling.
+With the system currently specced, we can't directly recycle, we need manually re-assign the uniques
 
     ```
-    alias SomeFunctionPars = {
-        , aMutablePar as !Int
-        , anImmutablePar as Int
-        }
+    !uniqueA = ...
+    !uniqueB = ...
+    immutable = ...
 
-    someFunction as @SomeFunctionPars: None =
-        @{ aMutablePar, anImmutablePar }:
+    !record = { uniqueA, uniqueB, immutable }
 
+    someFunction @record
 
-    scope =
-        !aMutablePar =
-            uni thing
-
-        someOtherThing =
-            ...
-
-        # THIS IS NOT (yet?) VALID SYNTAX
-        someFunction {
-            , @aMutablePar
-            , anImmutablePar
-            }
+    { @uniqueA, @uniqueB } = aRecord
     ```
 
-Something like this would be a very nice to have, but right now I can't think of any clean way to do it.
-
-
-    !anUnique = ...
-    anImmutable = ...
-
-
-    someFunction { @anUnique, anImmutable }
-
-    --->
-
-    { anUnique } @= someFunction { anUnique, anImmutable }
-  
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+This is not idea, but maybe not too big of a deal either?
 
 
 
