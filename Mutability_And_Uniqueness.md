@@ -437,7 +437,7 @@ With the system currently specced, we can't directly recycle, we need manually r
     { @uniqueA, @uniqueB } = aRecord
     ```
 
-This is not idea, but maybe not too big of a deal either?
+This is not ideal, but maybe not too big of a deal either?
 
 
 
@@ -445,38 +445,38 @@ This is not idea, but maybe not too big of a deal either?
 Unions
 ------
 
-* Constructors that take at least one mutable argument will produce a mutable version of their type
+* Constructors that take at least one unique argument will produce a unique version of their type
     ```
     union Something =
-        , Mutable @Int
-        , Immutable Int
+        , A !Int
+        , B Int
 
-    @m as @Something =
-        Mutable (uni 0)
+    !m as !Something =
+        A (uni 0)
 
     i as Something =
-        Immutable 1
+        B 1
     ```
 
 
-* Union type tyvar arguments always have the CanBeMutable flag (see below)
+* Union type tyvar arguments are compaible with uniques:
     ```
     union Result error payload =
         , Err error
         , Ok payload
 
-    @ok as Result error @Int =
+    !ok as Result error !Int =
         Ok (uni 0)
 
-    @err as Result Text @payload =
+    !err as Result Text !payload =
         Err ""
     ```
 
 
-* Mutable unions can be unpacked to immutable constructor arguments
+* Unique unions can be unpacked to immutable constructor arguments
     ```
     union Blah a =
-        , X @Int
+        , X !Int
         , Y Int
         , Z Int a
 
@@ -486,14 +486,14 @@ Unions
 
         try blah as
 
-            X @m:
-                "m is mutable"
+            X !m:
+                "m is unique"
 
             Y i:
                 "i is immutable"
 
             Z i m:
-                "m is mutable, i is not"
+                "m is unique, i is not"
     ```
 
 
@@ -503,7 +503,7 @@ Function polymorphism
 ---> This is probably something I can implement afterwards if I actually need it <---
 
     ```
-    map as (a: b): Maybe a: Maybe b with a, b CanBeUnique =
+    map as (a: b): Maybe a: Maybe b with a, b AllowUnique =
         ...
     ```
 
