@@ -173,6 +173,12 @@ Uniqueness typing
     Just like any other mutable value, referencing a mutable function, including calling it, will spend it.
 
 
+---> ISSUE <---
+How do we express that an Opaque *must* be unique?
+(For example, because it is a record with unique attributes)
+
+
+
 Reassignment and Recycling
 --------------------------
 
@@ -238,7 +244,8 @@ Reassignment and Recycling
         None
     ```
 
-  In both the type annotation and the implementation parameter, `@` flags the argument as mutating.
+  In both the type annotation and the definition parameter, `@` flags the argument as recycled.
+  The `@` automatically implies `!`.
 
 
 * Calling a function that recycles a unique variable temporarily spends the variable.
@@ -407,17 +414,41 @@ Records
   We can allow for the same call to unpack more than one attribute, but for now we can get away without that.
 
 
-  Immutables can be unpacked the same way, which means that
+* Immutables can be unpacked the same way, which means that
     ```
-    a = record.y
+    doStuffWithAnImmutable record.y
     ```
   does not consume `record` as long as `y` is immutable.
 
+  The problem is: how do I know, without an annotation, whether y is immutable or not?
+
+  Solution: *referencing* an unique requires `!`:
+    ```
+    !record.y
+    ```
+  means that `y` is unique (and `record` will be spent), while
+    ```
+    record.y
+    ```
+  implies that `y` is immutable and `record` is still available whether unique or not.
+
+  Not sure this is good, but:
+    1) I don't expect consuming notation to be used that mutch
+    2) Makes development easier, can be changed later
 
   NOTE:
-  The Canonical AST can represent this with a (RecordAccess IsUnique) constructor.
-  Then I can get rid of the attrPath for everything but recycled arguments?
-  Also, it makes `().attribute` possible.
+    ```
+    @a.b.c += 3
+    ```
+  imples that all of `a`, `b` and `c` are unique.
+
+
+  ---> NOT IMPLEMENTED <---
+  I'm not sure how the AST should model `!a.b.c`, so for now I'm just producing a "non implemented"
+  error if I find it.
+
+
+
 
 
 ---> minor, non-blocking issue <---
@@ -503,9 +534,15 @@ Function polymorphism
 ---> This is probably something I can implement afterwards if I actually need it <---
 
     ```
-    map as (a: b): Maybe a: Maybe b with a, b AllowUnique =
+    map as (a: b): Maybe a: Maybe b with a, b ImmutableOrUnique =
         ...
     ```
+
+    * can't be duplicated
+    * can't be reassigned
+    * can't be recycled
+
+
 
 ---> ISSUE <---
 In the given example, `a` and `b` cannot be independently mutable.
