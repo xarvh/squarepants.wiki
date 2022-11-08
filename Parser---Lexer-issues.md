@@ -1,4 +1,140 @@
 
+l'indentazione fa la differenza solo
+    - dentro ai blocchi
+    - dentro try..as
+    - binops?
+
+
+    a =
+        b
+        c
+
+
+    a =
+        b
+     c
+
+
+    # come interpreto questo?
+    a =
+  b
+    c
+    # opzione a) "hey, c'e' un problema"
+    #         -------> questo pero' posso parsarlo come "Result ParseError Block" cosi' non si interrompe!!!!
+    # opzione b) raddrizza tutto, che fa dei danni orribili se formatto automaticamente
+
+
+
+    # e questo?
+    value
+    >> List.map x: blah
+        >> sblorp
+
+
+
+
+
+expr/block & pattern
+--------------------
+.    "textLiteral"
+
+.   1111
+
+.   (block or pattern?
+      )
+
+.   [
+      commaSeparated
+        block or pattern?
+      ?
+        comma
+        ...
+        block or pattern?
+      ]
+
+.   {
+      ?
+        ? self
+        with
+      commaSeparated
+        lowerName
+        ?
+          as
+          Type
+        =
+        block/pattern
+        }
+
+.   self
+        binop
+        self
+
+
+expr only
+---------
+
+.   unop
+        self
+
+.   fn
+        pattern
+        *
+          comma
+          pattern
+        colon
+        block
+
+.   UpperName
+
+.   lowerName (immutable, unique, shorthand)
+
+.   if
+        self
+        then
+        block
+        else
+        block
+
+.   try
+        self
+        as
+        +
+          pattern
+          colon
+          block
+
+
+pattern only
+------------
+.   lowerName
+        ?
+          as
+          Type
+
+
+.   UpperName
+        *
+          self
+
+
+
+
+
+block
+-----
+.   expr
+.   indented block (any indent will do, including badIndent)
+
+
+
+
+
+
+
+
+NOTE
+----
+
 * Record patterns should support `{ with x = ... }`
 
 * Allow annotating literal record attributes `{ a as Int = 3 }` and lambda parameters `fn a as Int: a + 1`
