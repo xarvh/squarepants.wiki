@@ -40,7 +40,8 @@ expr/block & pattern
 
 .   1111
 
-.   (block or pattern?
+.   (
+      block or pattern?
       )
 
 .   [
