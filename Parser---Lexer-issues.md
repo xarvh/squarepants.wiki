@@ -78,3 +78,19 @@
     `call _ x _` ----> `a, b: call a x b`
     `try _ as ...` ----> `x: try x as ...`
 
+* This complains that 
+```
+record is missing attrs:       
+  UnifyReason_AttributeAccess ("      ")
+```
+```
+ a as { b as Number } =
+   { b = 3 }
+
+ x =
+    { a with
+    , b =
+       .b
+    }
+```
+
