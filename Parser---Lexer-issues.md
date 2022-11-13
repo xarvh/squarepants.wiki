@@ -28,30 +28,39 @@ l'indentazione fa la differenza solo
     # e questo?
     value
     >> List.map x: blah
-        >> sblorp
+    >> sblorp
 
 
+
+
+    List.map fn x:
+        |> meh
+
+
+    List.map (\x -> x |> meh)
 
 
 
 expr/block & pattern
 --------------------
-.    "textLiteral"
+.    "textLiteral"  -> LiteralText
 
-.   1111
+.   1111            -> LiteralNumber
 
 .   (
       block or pattern?
       )
 
+    -> Expression
+
 .   [
       commaSeparated
-        block or pattern?
-      ?
-        comma
-        ...
-        block or pattern?
+        ?
+          ...
+        block
       ]
+
+    -> List
 
 .   {
       ?
@@ -62,20 +71,17 @@ expr/block & pattern
         ?
           as
           Type
-        =
-        block/pattern
+        ?
+          =
+          block
         }
 
-.   self
-        binop
-        self
-
-
-expr only
----------
+    -> Record
 
 .   unop
         self
+
+    -> Unop
 
 .   fn
         pattern
@@ -85,9 +91,20 @@ expr only
         colon
         block
 
+    -> Fn
+
 .   UpperName
 
-.   lowerName (immutable, unique, shorthand)
+    -> Constructor
+    -> Module reference
+
+.   lowerName
+        ?
+          as
+          Type
+
+    -> variableName (immutable or unique)
+    -> Record shorthand
 
 .   if
         self
@@ -104,27 +121,19 @@ expr only
           colon
           block
 
-
-pattern only
-------------
-.   lowerName
-        ?
-          as
-          Type
+.   self
+        binop
+        self
 
 
-.   UpperName
-        *
-          self
-
-
+    -> Binop
 
 
 
 block
 -----
 .   expr
-.   indented block (any indent will do, including badIndent)
+.   indented statements
 
 
 
@@ -135,6 +144,8 @@ block
 
 NOTE
 ----
+
+* Constructor definitions should use `,` between arguments?
 
 * Record patterns should support `{ with x = ... }`
 

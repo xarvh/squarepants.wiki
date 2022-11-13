@@ -141,7 +141,7 @@ Uniqueness typing
         x
 
     !z =
-        # But here `x` is now tranferred, so we get a compiler error!
+        # But here `x` is now transferred, so we get a compiler error!
         x
     ```
 
