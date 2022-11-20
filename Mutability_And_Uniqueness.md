@@ -17,18 +17,18 @@ How does it look like?
 ### Example: stateful loop
 
     ```
-    average as [Number]: Number =
-        numbers:
+    average as fn [Number]: Number =
+        fn numbers:
 
         # The core function `uni` transforms an immutable value in a unique one
         # Unique values can be changed in place, ie, "mutated"
-        @total as @Number =
+        !total as !Number =
             uni 0
 
-        @count as @Number =
+        !count as !Number =
             uni 0
 
-        List.each numbers number:
+        List.each numbers fn number:
             @total += number
             @count += 1
 
@@ -41,11 +41,11 @@ How does it look like?
 ### Example: File IO
 
     ```
-    logToFile as @IO: Text: Result IO.Error None =
-        @io: content:
+    logToFile as fn @IO, Text: Result IO.Error None =
+        fn @io, content:
 
         IO.openFile @io IO.Append "blah.log"
-        >> isOk @fileDescriptor:
+        >> isOk fn !fileDescriptor:
 
         IO.writeFile @io content @fileDescriptor
 
@@ -53,21 +53,27 @@ How does it look like?
     ```
 
 
-Rationale
-=========
+Why do we want mutability?
+==========================
 
 * Faster number-crunching
 
-* Opt-in manual control of memory allocation
-
 * Some algorithms are easier to express with mutability
-
-* Rust-like lifetime check of resources
 
 * Can replace several monads (State, IO, Random...)
   - Monads are trickier to understand for newcomers
   - Monads cannot be easily composed
   - Changing a piece of code to use monads often requires re-arranging a lot of code.
+
+With uniqueness typing, we also get:
+
+* Opt-in manual control of memory allocation
+
+* Rust-like lifetime check of resources
+
+* Easier FFI with mutable state
+
+* Statetypes
 
 
 
@@ -76,7 +82,7 @@ Design requirements and considerations
 
 * Forbid global uniques
 
-* Prevent losing references to uniques: we should always know exactly when to deallocate them
+* Prevent losing references to uniques: we should always know exactly when to deallocate one
 
 * Mutation should visibly stand out in the code
 
@@ -93,7 +99,7 @@ Terminology
 
 Values in Squarepants can be either "unique" or "immutable".
 
-Unique values must be referenced by exactly one variable at the time, but they can be mutated.
+Unique values must be referenced by exactly one variable at the time, but they can be "mutated".
 
 Immutable value can be safely duplicated across variables and expressions, but are constant and cannot be mutated.
 
@@ -173,10 +179,7 @@ Uniqueness typing
     Just like any other mutable value, referencing a mutable function, including calling it, will spend it.
 
 
----> ISSUE <---
-How do we express that an Opaque *must* be unique?
-(For example, because it is a record with unique attributes)
-
+* Types that contain uniques cannot be made Opaque
 
 
 Reassignment and Recycling
@@ -216,20 +219,8 @@ Reassignment and Recycling
     ```
   is equivalent to
     ```
-    x = incrementByOne x
+    @x = incrementByOne x
     ```
-
-  ASIDE:
-  This recycling feature is why the language is dropping auto-currying:
-  for a function with more than one argument we need to be able to determine *when*
-  the reassignment takes place.
-  With non-automatically curried functions, we have an obvious place where to do this.
-
-  While auto-curry is still in the language, the re-assignment point is determined according to these rules:
-    * On a call: assume that the function is called correctly and totally
-    * On a definition: read explicit lambdas (skipping let..ins) until there isn't any more
-    * On a type def: read until there is a lambda whose output type is not a lambda
-    -> Functions that mutate their arguments cannot be auto-curried; partial calls will result in a compiler error.
 
 
 * Recycling functions are defined by replacing the `!` in the argument with an `@`, and must guarantee
@@ -268,7 +259,7 @@ Recycling a variable in the parent scope
 
     ```
     result =
-        list >> List.map item:
+        list >> List.map fn item:
             @m += 1
             item + 2
 
@@ -276,8 +267,8 @@ Recycling a variable in the parent scope
         |
         v
 
-    res & m =
-        list >> List.map m item: m:
+    result & m =
+        list >> List.map m fn item, m:
               item + 2 & m + 1
     ```
 
@@ -285,7 +276,7 @@ Recycling a variable in the parent scope
   because otherwise it would not be possible to pass it.
 
 
-* We say that a function that recycles any unique belonging to an ancestor scope (ie, any unique other than its own argument or those declared in its own closure) is *requires* that unique.
+* We say that a function that recycles any unique belonging to an ancestor scope (ie, any unique other than its own argument or those declared in its own closure) *requires* that unique.
     ```
     !x =
         uni 1
@@ -315,14 +306,14 @@ Recycling a variable in the parent scope
   Again, this is a consequence of the "return and reassign" equivalence:
 
     ```
-    addFunctions as @Array (Int: Int): None =
-        @functions:
+    addFunctions as fn @Array (fn Int: Int): None =
+        fn @functions:
 
         @x =
             uni 1
 
-        f as Int: Int =
-            n:
+        f as fn Int: Int =
+            fn n:
             @x += a
             n
 
@@ -346,7 +337,7 @@ Recycling a variable in the parent scope
 
     # f requires x
     f =
-        n:
+        fn n:
         @x += a
 
     !y =
@@ -392,6 +383,24 @@ Records
     ```
 
 
+
+* Recycling records????
+
+
+
+
+
+
+    bleh as fn @{ x as Int, y as !Int }: Int =
+        fn @
+
+
+    ISSUE!?
+
+
+
+
+
 * The attribute of an unique record can be recycled directly:
     ```
     @record.x += 3
@@ -422,32 +431,14 @@ Records
 
   The problem is: how do I know, without an annotation, whether y is immutable or not?
 
-  Solution: *referencing* an unique requires `!`:
-    ```
-    !record.y
-    ```
-  means that `y` is unique (and `record` will be spent), while
-    ```
-    record.y
-    ```
-  implies that `y` is immutable and `record` is still available whether unique or not.
-
-  Not sure this is good, but:
-    1) I don't expect consuming notation to be used that mutch
-    2) Makes development easier, can be changed later
+  Solution: assume it's immutable.
+  If you want to consume the whole record, you pattern extract it.
 
   NOTE:
     ```
     @a.b.c += 3
     ```
   imples that all of `a`, `b` and `c` are unique.
-
-
-  ---> NOT IMPLEMENTED <---
-  I'm not sure how the AST should model `!a.b.c`, so for now I'm just producing a "non implemented"
-  error if I find it.
-
-
 
 
 
@@ -646,14 +637,6 @@ If `funz` can be called by passing the same unique twice, then its uniqueness is
     ```
 
 Solution: the first reference to `x` temporarily consumes it, making it unavailable for the second reference.
-
-
-ALLOW: functions that consume not-at-the-end?
----------------------------------------------
-
-    aFunction =
-        unique: somethingElse:
-            consumeTheMutable unique
 
 
 ALLOW: mutate variable from ancestor scope
