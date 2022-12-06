@@ -1,4 +1,19 @@
 
+Dichiarazione union types:
+```
+alias Blah = <
+   or Constr1 Arg1, Arg2
+   or Constr2 Arg3, Arg4
+   ....
+   >
+```
+
+
+
+
+
+
+
 l'indentazione fa la differenza solo
     - dentro ai blocchi
     - dentro try..as
