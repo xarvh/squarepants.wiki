@@ -194,7 +194,7 @@ Reassignment and Recycling
 
     someFunction x
 
-    @x =
+    x @=
         uni 0
     ```
 
@@ -219,7 +219,7 @@ Reassignment and Recycling
     ```
   is equivalent to
     ```
-    @x = incrementByOne x
+    x @= incrementByOne x
     ```
 
 
@@ -230,7 +230,7 @@ Reassignment and Recycling
     aFunction as @Int: None =
         @a:
 
-        @a = a + 1
+        a @= a + 1
 
         None
     ```
@@ -351,6 +351,15 @@ Recycling a variable in the parent scope
 Records
 -------
 
+There are two ways to go about this:
+  A) Records can mix immutable and unique attributes
+  B) All attrs of a unique record must be unique, all attrs of an immutable record must be immutable.
+
+Option A is more powerful but also more confusing.
+However, because I think it will be easier to implement, I'll go with it and see how it works out.
+If it gets too complicated to use, I'll switch to B.
+
+
 * A record that has at least one unique attribute is itself unique
     ```
     # r is unique because y is unique
@@ -358,7 +367,39 @@ Records
         { x = 0, y = uni 0 }
     ```
 
-* An immutable attribute of a mutable record can be unpacked to an immutable
+  NOTE
+  In !{ x as Int, y as Int } or @{ x as Int, y as Int }, both x and y are immutable: the record must be recycled as a whole.
+
+
+
+
+  ISSUE
+  -----
+
+    { y = uni 1 }
+
+    Come determino l'unicita' di y se l'espressione viene risolta solo dopo?
+
+
+    Maybe I have to flip it around, and I can infer that the expression must be unique?
+    ----> Non posso conoscere, a priori, l'unicita' di un'espressione
+    ----> Posso conoscerla se risolvo le equazioni subito?
+            Forse si ma e' lento?
+
+    ----> SOLUZIONE
+        => Zero inferenza per l'unicita' <=
+        inferExpression si comporta come una funzione di check rispetto all'unicita: prende expectedUni as a parameter
+        e deve essere in grado di passare un valore a tutte le sue chiamate ricorsive.
+        (Tutte? Non ci sono eccezioni?)
+
+        Per poter fare questo pero', significa che devo poter determinare l'unicita' di un attributo dall'unicita' del
+        record che lo contiene (e simile per i tipi unione)
+        Quindi devo cambiare gli spec di record e tipi unione, e decidere come faccio per Result.
+
+
+
+
+* An immutable attribute of a unique record can be unpacked to an immutable
     ```
     !r = { x = 0, y = uni 1 }
 
@@ -370,7 +411,7 @@ Records
     # `mutableY` has type `!Number`
     ```
 
-    Alternatively:
+  Alternatively:
     ```
     !r = { x = 0, y = uni 1 }
 
@@ -382,22 +423,13 @@ Records
     # `y` has type `!Number`
     ```
 
+  NOTE: Unlike record pattern, record value shorthand does not need any `!`:
+    ```
+    x = 0
+    y = uni 0
 
-
-* Recycling records????
-
-
-
-
-
-
-    bleh as fn @{ x as Int, y as !Int }: Int =
-        fn @
-
-
-    ISSUE!?
-
-
+    !r = { x, y }
+    ```
 
 
 
