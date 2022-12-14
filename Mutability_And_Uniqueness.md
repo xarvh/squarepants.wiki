@@ -351,86 +351,42 @@ Recycling a variable in the parent scope
 Records
 -------
 
-There are two ways to go about this:
-  A) Records can mix immutable and unique attributes
-  B) All attrs of a unique record must be unique, all attrs of an immutable record must be immutable.
+* All the attributes of a unique record are unique, and all attributes of an immutable record are immutable.
 
-Option A is more powerful but also more confusing.
-However, because I think it will be easier to implement, I'll go with it and see how it works out.
-If it gets too complicated to use, I'll switch to B.
-
-
-* A record that has at least one unique attribute is itself unique
+* Type definition:
     ```
-    # r is unique because y is unique
-    !r as { x as Int, y as !Int } =
-        { x = 0, y = uni 0 }
+    !r as !{ x as Int, y as Int }
     ```
 
-  NOTE
-  In !{ x as Int, y as Int } or @{ x as Int, y as Int }, both x and y are immutable: the record must be recycled as a whole.
-
-
-
-
-  ISSUE
-  -----
-
-    { y = uni 1 }
-
-    Come determino l'unicita' di y se l'espressione viene risolta solo dopo?
-
-
-    Maybe I have to flip it around, and I can infer that the expression must be unique?
-    ----> Non posso conoscere, a priori, l'unicita' di un'espressione
-    ----> Posso conoscerla se risolvo le equazioni subito?
-            Forse si ma e' lento?
-
-    ----> SOLUZIONE
-        => Zero inferenza per l'unicita' <=
-        inferExpression si comporta come una funzione di check rispetto all'unicita: prende expectedUni as a parameter
-        e deve essere in grado di passare un valore a tutte le sue chiamate ricorsive.
-        (Tutte? Non ci sono eccezioni?)
-
-        Per poter fare questo pero', significa che devo poter determinare l'unicita' di un attributo dall'unicita' del
-        record che lo contiene (e simile per i tipi unione)
-        Quindi devo cambiare gli spec di record e tipi unione, e decidere come faccio per Result.
-
-
-
-
-* An immutable attribute of a unique record can be unpacked to an immutable
+* Instance definition:
     ```
-    !r = { x = 0, y = uni 1 }
-
-    { x = immutableX, y = !mutableY } =
-        r
-
-    # r is consumed
-    # `immutableX` has type `Number`
-    # `mutableY` has type `!Number`
+    !r = { x = uni 0, y = uni 1 }
     ```
 
-  Alternatively:
+  Shorthand:
     ```
-    !r = { x = 0, y = uni 1 }
-
-    { x, !y } =
-        r
-
-    # r is consumed
-    # `x` has type `Number`
-    # `y` has type `!Number`
-    ```
-
-  NOTE: Unlike record pattern, record value shorthand does not need any `!`:
-    ```
-    x = 0
-    y = uni 0
-
+    !x = uni 0
+    !y = uni 1
     !r = { x, y }
     ```
 
+* Pattern unpacking:
+    ```
+    !{ x = x, y = y } = r
+    ```
+
+  Shorthand:
+    ```
+    !{ x, y } = r
+    ```
+
+* Record access
+    ```
+    # r is consumed???
+    r.x
+    ```
+
+  ISSUE: this seems really useless
 
 
 * The attribute of an unique record can be recycled directly:
@@ -455,24 +411,6 @@ If it gets too complicated to use, I'll switch to B.
   We can allow for the same call to unpack more than one attribute, but for now we can get away without that.
 
 
-* Immutables can be unpacked the same way, which means that
-    ```
-    doStuffWithAnImmutable record.y
-    ```
-  does not consume `record` as long as `y` is immutable.
-
-  The problem is: how do I know, without an annotation, whether y is immutable or not?
-
-  Solution: assume it's immutable.
-  If you want to consume the whole record, you pattern extract it.
-
-  NOTE:
-    ```
-    @a.b.c += 3
-    ```
-  imples that all of `a`, `b` and `c` are unique.
-
-
 
 ---> minor, non-blocking issue <---
 An important use for records is as named arguments for function parameters.
@@ -482,77 +420,92 @@ With the system currently specced, we can't directly recycle, we need manually r
     ```
     !uniqueA = ...
     !uniqueB = ...
-    immutable = ...
 
-    !record = { uniqueA, uniqueB, immutable }
+    !record = { uniqueA, uniqueB }
 
     someFunction @record
 
-    { @uniqueA, @uniqueB } = aRecord
+    { uniqueA, uniqueB } @= aRecord
     ```
 
 This is not ideal, but maybe not too big of a deal either?
 
 
 
-
 Unions
 ------
 
-* Constructors that take at least one unique argument will produce a unique version of their type
+* If an union value is unique, then all the arguments of its constructor must also be unique
+* If an union value is immutable, then all the arguments of its constructor must also be immutable
+
+
+* Type annotation
     ```
-    union Something =
-        , A !Int
-        , B Int
-
-    !m as !Something =
-        A (uni 0)
-
-    i as Something =
-        B 1
+    !x as !SomeUnion Int
     ```
 
+  ISSUE:
 
-* Union type tyvar arguments are compaible with uniques:
+    union Something meh =
+        , A meh
+        , B meh
+
+    !x as !Something Int =
+        uni (A 0)
+
+
+  Is there any value in allowing a constructor to be unique-only?
+
+
+
+* Instance definition:
     ```
-    union Result error payload =
-        , Err error
-        , Ok payload
+    !x =
+        SomeConstructor (uni 0)
+    ```
 
-    !ok as Result error !Int =
-        Ok (uni 0)
-
-    !err as Result Text !payload =
-        Err ""
+* Pattern unpacking:
+    ```
+    try x as
+        , SomeConstructor !someNumber:
+            ...
     ```
 
 
-* Unique unions can be unpacked to immutable constructor arguments
+  ISSUE: I don't know a priori the uniqueness of the pattern!
     ```
-    union Blah a =
-        , X !Int
-        , Y Int
-        , Z Int a
+    try some expression as
+        Constructor1:
+            ...
 
-
-    meh as Blah !Int: Text =
-        !blah:
-
-        try blah as
-
-            X !m:
-                "m is unique"
-
-            Y i:
-                "i is immutable"
-
-            Z i m:
-                "m is unique, i is not"
+        Constructor2 SomeOtherConstructor:
+            ...
     ```
+    How do I infer the uniqueness of `some expression` here?
+    (Have the same problem with if..then)
+
+      ----> Easy and super ugly solution is to have a `try!` and `if!` versions that make it obvious that the expr is unique.
 
 
 Function polymorphism
 ---------------------
+
+
+Result error payload =
+    <
+    or Ok payload
+    or Err error
+    >
+
+openFile as fn @IO: !Result IO.Error IO.File
+>> onOkUni !file:
+
+onOk as (fn a: Result error b): Result error a: Result error b
+onOK as (fn !a: Result error b): !Result error a: Result error b
+
+
+
+
 
 ---> This is probably something I can implement afterwards if I actually need it <---
 
