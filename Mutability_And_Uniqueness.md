@@ -32,9 +32,8 @@ How does it look like?
             @total += number
             @count += 1
 
-        # Most algebraic operators accept both immutable and unique values
-        # Also in Squarepants division by 0 yields 0
-        @total / @count
+        # In Squarepants division by 0 yields 0
+        total / count
     ```
 
 
@@ -49,14 +48,14 @@ How does it look like?
 
         IO.writeFile @io content @fileDescriptor
 
-        # fileDescriptor is automatically closed here
+        # When the function ends fileDescriptor is automatically closed
     ```
 
 
-Why do we want mutability?
-==========================
+Why do we want mutability via uniqueness?
+=========================================
 
-* Faster number-crunching
+* Faster number-crunching, especially for shaders
 
 * Some algorithms are easier to express with mutability
 
@@ -76,18 +75,16 @@ With uniqueness typing, we also get:
 * Statetypes
 
 
-
 Design requirements and considerations
 ======================================
 
-* Forbid global uniques
+* Forbid global uniques to avoid any kind of mutable
 
 * Prevent losing references to uniques: we should always know exactly when to deallocate one
 
 * Mutation should visibly stand out in the code
 
 * All things being equal, a system that it is easy to understand is better than a system that is powerful
-
 
 
 Specification
@@ -109,21 +106,32 @@ Uniqueness typing
 -----------------
 
 
-* Types can be flagged as "unique"
+-----> type annotations *MANDATE* uniqueness vs immutability.
+An annotated value can be either unique or immutable, and its annotation MUST match this.
 
+-----> value expressions instead can only "allow uniqueness" or "force immutability".
+A unique value can always be transformed into an immutable one and since Squarepants does this
+implicitly the result is that unique values can always be used in place of immutable ones.
+
+
+* Types other than functions can be flagged as "unique":
     ```
     !Int
 
     !aTypeVariable
 
-    !(Text: Int)
     ```
 
+  This will cause an error, because functions cannot be unique:
+    ```
+    !fn Text: Int
+    ```
 
-* Unique types are not interchangeable with their immutable counterpart: using
-  an unique in place of an immutable will result in a type error.
+* Unique values can always be implicitly converted to immutable ones.
+  Because of this, unique values can always be used in place of immutable ones.
 
-  However, most algebraic operators (+, -, /, \*, ...) will accept both uniques and immutables.
+  However the opposite isn't true: immutables cannot be converted to uniques.
+  Using an immutable value in place of a unique one will result in an error.
 
 
 * A variable with unique type must be explicitly declared as unique with `!`.
@@ -133,7 +141,7 @@ Uniqueness typing
         uni 1
     ```
 
-  Where `uni as a: !a` is a core function.
+  Where `uni as fn a: !a` is a core function to convert (most) immutables to uniques.
 
 
 * Referencing a unique variable *spends* it, which means that referencing the variable again will cause a compiler error.
@@ -143,11 +151,11 @@ Uniqueness typing
         uni 1
 
     !y =
-        # The first time we do it it works!
+        # The first time we reference `x` it works!
         x
 
     !z =
-        # But here `x` is now transferred, so we get a compiler error!
+        # But here `x` is spent, so we get a compiler error!
         x
     ```
 
@@ -164,27 +172,8 @@ Uniqueness typing
   This is where the "uniqueness" comes from: unique values can be passed around, but not duplicated.
 
 
-* "When we construct a function with unique elements in its closure that function itself must be mutable."
-
-    ```
-    !x =
-        uni 1
-
-    # `f` must be mutable
-    # `x` is spent even if `f` is never called
-    !f as !(Int: Int) =
-        y: x + 1
-    ```
-
-    Just like any other mutable value, referencing a mutable function, including calling it, will spend it.
-
-
-* Types that contain uniques cannot be made Opaque
-
-
 Reassignment and Recycling
 --------------------------
-
 
 * A spent variable can be reassigned:
 
@@ -212,8 +201,8 @@ Reassignment and Recycling
     # `x` now contains 2 and can be used again
     ```
 
-  Recycling should be thought of as an implicit re-assignment, which means that
-  *as far as uniqueness checking is concerned*
+  Recycling should be thought of as an implicit *spend and re-assign*, which means that
+  *as far as uniqueness checking is concerned*:
     ```
     incrementByOne @x
     ```
@@ -227,8 +216,8 @@ Reassignment and Recycling
   that at the end of their execution the recycled unique is non-spent.
 
     ```
-    aFunction as @Int: None =
-        @a:
+    aFunction as fn @Int: None =
+        fn @a:
 
         a @= a + 1
 
@@ -241,20 +230,41 @@ Reassignment and Recycling
 
 * Calling a function that recycles a unique variable temporarily spends the variable.
 
+  Therefore
     ```
     funz @a @a
     ```
-
   is invalid, because the second reference to `a` happens while the first reference has already spent it.
 
   (Remember that the uniqueness checker considers `funz @a @a` equivalent to `a = funz a a`, which is invalid).
 
 
-
 Recycling a variable in the parent scope
 ----------------------------------------
 
-* Functions can recycle a variable from the parent scope.
+* A function cannot *spend* any unique variables from its closure, unless it also reassigns the variable before the function itself ends.
+
+    ```
+    !x =
+        uni 1
+
+    f =
+        # Spending will produce an error
+        fn y:
+        x + 1
+
+    g =
+        # Spending and reassigning is fine
+        fn y:
+        x + 1
+        x @= 0
+
+    h =
+        # Recycling is the same as spending and reassigning, so it's fine too
+        fn y:
+        @x += 1
+    ```
+
   The uniqueness check behaves as if the function took an extra, implicit parameter.
 
     ```
@@ -283,7 +293,7 @@ Recycling a variable in the parent scope
 
     # f requires x
     f =
-        n:
+        fn n:
         @x += a
     ```
 
@@ -351,34 +361,36 @@ Recycling a variable in the parent scope
 Records
 -------
 
-* All the attributes of a unique record are unique, and all attributes of an immutable record are immutable.
-
-* Type definition:
+* A record literal is always unique.
     ```
-    !r as !{ x as Int, y as Int }
-    ```
-
-* Instance definition:
-    ```
-    !r = { x = uni 0, y = uni 1 }
+    !r = { x = 0, y = 1 }
     ```
 
   Shorthand:
     ```
-    !x = uni 0
-    !y = uni 1
+    x = uni 0
+    y = uni 1
     !r = { x, y }
     ```
 
+
+* Type definition:
+    ```
+    !r as !{ x as Int, y as !Int }
+    ```
+    A record with at least one unique attribute must be flagged unique.
+
+
 * Pattern unpacking:
     ```
-    !{ x = x, y = y } = r
+    { x = !x, y = y } = r
     ```
 
   Shorthand:
     ```
-    !{ x, y } = r
+    { !x, y } = r
     ```
+
 
 * Record access
     ```
@@ -398,7 +410,7 @@ Records
     ```
     { !x, ... } = record
     @x += 3
-    record = { x, ... }
+    record @= { x, ... }
     ```
 
   This means that while record.x is being used, `record` is temporarily consumed.
@@ -435,34 +447,17 @@ This is not ideal, but maybe not too big of a deal either?
 Unions
 ------
 
-* If an union value is unique, then all the arguments of its constructor must also be unique
-* If an union value is immutable, then all the arguments of its constructor must also be immutable
-
-
-* Type annotation
+* A union-type constructor always produces a unique value.
+  This is true also for constructors without params.
     ```
-    !x as !SomeUnion Int
+    !nothing as !Maybe a with a CanBeUnique =
+        Nothing
+
+    just as fn a: !Maybe a with a CanBeUnique =
+        # Note that, unlike `Nothing`, `Just` itself is immutable
+        Just
     ```
 
-  ISSUE:
-
-    union Something meh =
-        , A meh
-        , B meh
-
-    !x as !Something Int =
-        uni (A 0)
-
-
-  Is there any value in allowing a constructor to be unique-only?
-
-
-
-* Instance definition:
-    ```
-    !x =
-        SomeConstructor (uni 0)
-    ```
 
 * Pattern unpacking:
     ```
@@ -472,63 +467,29 @@ Unions
     ```
 
 
-  ISSUE: I don't know a priori the uniqueness of the pattern!
+Opaques, aliases and polymorphism
+---------------------------------
+
+* An alias or an opaque cannot resolve to a unique type:
     ```
-    try some expression as
-        Constructor1:
-            ...
-
-        Constructor2 SomeOtherConstructor:
-            ...
+    alias X = !Text
     ```
-    How do I infer the uniqueness of `some expression` here?
-    (Have the same problem with if..then)
+  will produce an error.
 
-      ----> Easy and super ugly solution is to have a `try!` and `if!` versions that make it obvious that the expr is unique.
-
-
-Function polymorphism
----------------------
-
-
-Result error payload =
-    <
-    or Ok payload
-    or Err error
-    >
-
-openFile as fn @IO: !Result IO.Error IO.File
->> onOkUni !file:
-
-onOk as (fn a: Result error b): Result error a: Result error b
-onOK as (fn !a: Result error b): !Result error a: Result error b
-
-
-
-
-
----> This is probably something I can implement afterwards if I actually need it <---
-
+  Rationale: whether a named type is unique or not should always be apparent at the point where the named type is used:
     ```
-    map as (a: b): Maybe a: Maybe b with a, b ImmutableOrUnique =
-        ...
+    alias X = Text
+    !x as !X = ...
     ```
 
-    * can't be duplicated
-    * can't be reassigned
-    * can't be recycled
 
+* In a polymorphic named type `!` can be replaced with a `?` to tag the type as unique if and only if at least one of its args is unique.
+    ```
+    onOk as (fn a: ?Result error b): ?Result error a: ?Result error b with a, b CanBeUnique
+    ```
 
-
----> ISSUE <---
-In the given example, `a` and `b` cannot be independently mutable.
-They must be either both mutable, either both immutable.
-If I understand correctly, Clean expresses this as something like `a <= b` which is both mathematically beautiful and confusing.
-I could probably use something like `with (a, b) CanBeMutable`?
-It also depends how much of a pain it is to implement it.
-
-For the time being I might also be able to get away without this polymorphism.
-
+  In the example above, `?Result error b` will be unique if at least one of `error` or `b` is unique.
+  However, since `error` is not tagged with CanBeUnique, the uniqueness of the type will just be the same as that of `b`.
 
 
 Test cases
