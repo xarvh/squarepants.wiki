@@ -23,10 +23,10 @@ How does it look like?
         # The core function `uni` transforms an immutable value in a unique one
         # Unique values can be changed in place, ie, "mutated"
         !total as !Number =
-            uni 0
+            0
 
         !count as !Number =
-            uni 0
+            0
 
         List.each numbers fn number:
             @total += number
@@ -106,7 +106,7 @@ Uniqueness typing
 -----------------
 
 
------> type annotations *MANDATE* uniqueness vs immutability.
+-----> type annotations and variable declarations *MANDATE* uniqueness vs immutability.
 An annotated value can be either unique or immutable, and its annotation MUST match this.
 
 -----> value expressions instead can only "allow uniqueness" or "force immutability".
@@ -114,12 +114,14 @@ A unique value can always be transformed into an immutable one and since Squarep
 implicitly the result is that unique values can always be used in place of immutable ones.
 
 
+* All literal expressions (Number, Text, Constructor, Record) allow uniqueness.
+
+
 * Types other than functions can be flagged as "unique":
     ```
     !Int
 
     !aTypeVariable
-
     ```
 
   This will cause an error, because functions cannot be unique:
@@ -135,20 +137,17 @@ implicitly the result is that unique values can always be used in place of immut
 
 
 * A variable with unique type must be explicitly declared as unique with `!`.
-
     ```
     !x as !Int =
-        uni 1
+        1
     ```
-
-  Where `uni as fn a: !a` is a core function to convert (most) immutables to uniques.
 
 
 * Referencing a unique variable *spends* it, which means that referencing the variable again will cause a compiler error.
 
     ```
     !x =
-        uni 1
+        1
 
     !y =
         # The first time we reference `x` it works!
@@ -162,7 +161,7 @@ implicitly the result is that unique values can always be used in place of immut
   Likewise
     ```
     !x =
-        uni 1
+        1
 
     !y =
         x & x
@@ -176,15 +175,14 @@ Reassignment and Recycling
 --------------------------
 
 * A spent variable can be reassigned:
-
     ```
     !x =
-        uni 0
+        0
 
     someFunction x
 
     x @=
-        uni 0
+        0
     ```
 
   Reassigning a non-spent variable will cause a compiler error.
@@ -194,7 +192,7 @@ Reassignment and Recycling
 
     ```
     !x =
-        uni 1
+        1
 
     incrementByOne @x
 
@@ -246,7 +244,7 @@ Recycling a variable in the parent scope
 
     ```
     !x =
-        uni 1
+        1
 
     f =
         # Spending will produce an error
@@ -289,7 +287,7 @@ Recycling a variable in the parent scope
 * We say that a function that recycles any unique belonging to an ancestor scope (ie, any unique other than its own argument or those declared in its own closure) *requires* that unique.
     ```
     !x =
-        uni 1
+        1
 
     # f requires x
     f =
@@ -320,7 +318,7 @@ Recycling a variable in the parent scope
         fn @functions:
 
         @x =
-            uni 1
+            1
 
         f as fn Int: Int =
             fn n:
@@ -343,7 +341,7 @@ Recycling a variable in the parent scope
 * Expressions with requirements cannot be evaluated at a point where the unique they require has been consumed
     ```
     !x =
-        uni 1
+        1
 
     # f requires x
     f =
@@ -368,8 +366,8 @@ Records
 
   Shorthand:
     ```
-    x = uni 0
-    y = uni 1
+    x = 0
+    y = 1
     !r = { x, y }
     ```
 
@@ -504,7 +502,7 @@ PREVENT: loss of reference
     ```
     variantA =
         @counter =
-            uni 0
+            0
 
         increment =
             None:
@@ -517,7 +515,7 @@ PREVENT: loss of reference
         @anArrayOfFunctions:
 
             @counter =
-                uni 0
+                0
 
             increment as None: None =
                 None:
@@ -561,7 +559,7 @@ PREVENT: multiple consumes 2
     ```
     d =
         @count =
-            uni 0
+            0
 
         List.each list item:
             count
@@ -577,7 +575,7 @@ If `funz` can be called by passing the same unique twice, then its uniqueness is
 
     ```
     @x =
-        uni 0
+        0
 
     funz @x @x;
     ```
@@ -590,7 +588,7 @@ ALLOW: mutate variable from ancestor scope
 
     variantA =
         @count =
-            uni 0
+            0
 
         List.each list item:
             @count += 1
