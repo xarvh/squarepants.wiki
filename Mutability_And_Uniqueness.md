@@ -117,15 +117,12 @@ implicitly the result is that unique values can always be used in place of immut
 * All literal expressions (Number, Text, Constructor, Record) allow uniqueness.
 
 
-* Types other than functions can be flagged as "unique":
+* Types can be flagged as "unique":
     ```
     !Int
 
     !aTypeVariable
-    ```
 
-  This will cause an error, because functions cannot be unique:
-    ```
     !fn Text: Int
     ```
 
@@ -483,7 +480,7 @@ Opaques, aliases and polymorphism
 
 * In a polymorphic named type `!` can be replaced with a `?` to tag the type as unique if and only if at least one of its args is unique.
     ```
-    onOk as (fn a: ?Result error b): ?Result error a: ?Result error b with a, b CanBeUnique
+    onOk as fn (fn a: ?Result error b): ?Result error a: ?Result error b with a, b CanBeUnique
     ```
 
   In the example above, `?Result error b` will be unique if at least one of `error` or `b` is unique.
