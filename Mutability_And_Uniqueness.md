@@ -356,38 +356,35 @@ Recycling a variable in the parent scope
 Records
 -------
 
-* A record literal is always unique.
+* All of a record attributes must have the same uniqueness, which must be the same as the record's.
+
+
+* A record literals that contains at least an immutable, will have all its other attributes forced to immutable:
+
+  This is unique (because number literals are unique):
     ```
-    !r = { x = 0, y = 1 }
+    { x = 0, y = 1 }
     ```
 
-  Shorthand:
+  But this is immutable (because `x` is imm, forcing `y` to imm):
     ```
     x = 0
-    y = 1
-    !r = { x, y }
+    { x, y = 1 }
     ```
-
 
 * Type definition:
     ```
-    !r as !{ x as Int, y as !Int }
+    !r as !{ x as Int, y as Int }
     ```
-    A record with at least one unique attribute must be flagged unique.
+    A unique record type will have all its attributes unique.
 
 
 * Pattern unpacking:
     ```
-    { x = !x, y = y } = r
+    !{ x, y } = r
     ```
 
-  Shorthand:
-    ```
-    { !x, y } = r
-    ```
-
-
-* Record access
+* Record access?
     ```
     # r is consumed???
     r.x
@@ -438,6 +435,20 @@ With the system currently specced, we can't directly recycle, we need manually r
 This is not ideal, but maybe not too big of a deal either?
 
 
+A solution could be to syntax sugar it, ie:
+
+    ```
+    someFunction { @uniqueA, uniqueRenamed = @uniqueB }
+    ```
+
+    desugars to:
+
+    ```
+    !temp = { uniqueA, uniqueRenamed = uniqueB }
+    someFunction @temp
+    { uniqueA, uniqueRenamed = uniqueB } @= temp
+    ```
+
 
 Unions
 ------
@@ -460,6 +471,22 @@ Unions
         , SomeConstructor !someNumber:
             ...
     ```
+
+
+Cloning
+-------
+
+Accessing a unique record attribute Number without consuming it is a common necessity, so cloning should be available at the very least for numbers.
+
+    ```
+    clone as fn @a: !a = ...
+    ```
+
+    ISSUE 1:
+    How do I prevent cloning @io? (Probably some sort of typeclass? Or just "can't clone opaques"?)
+
+    ISSUE 2:
+    Because it will be used commonly, do I want a dedicated unop for it?
 
 
 Opaques, aliases and polymorphism
