@@ -12,6 +12,34 @@ alias Blah = <
 
 
 
+Questo codice non ha le precedenze a posto:
+```
+    raw =
+        instance.type.raw
+        >> Dict.for instance.freeUnivars originalUnivarId: None:
+            newUnivarId = newTyvarId @state
+            Hash.insert @state.univarsById newUnivarId { originalId = originalUnivarId, constraints = []}
+            replaceUnivar originalUnivarId newUnivarId
+
+        >> Dict.for instance.freeTyvars originalTyvarId: tyvar:
+
+            generalizedTyvarId =
+                newTyvarId @state
+
+            # The new tyvar has the same typeclasses as the original!
+            Hash.insert @state.tyvarsById generalizedTyvarId tyvar
+
+            generalizedTyvarId
+            >> TA.TypeVar
+            >> applySubstitutionToType originalTyvarId
+
+```
+
+
+
+
+
+
 
 
 l'indentazione fa la differenza solo
