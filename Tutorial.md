@@ -1,0 +1,1 @@
+- Teach with many small examples that show ONE thing in isolation
