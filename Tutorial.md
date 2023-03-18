@@ -1,1 +1,1 @@
-- Teach with many small examples that show ONE thing in isolation
+- Teach with many small examples that show ONE thing in isolation https://www.youtube.com/watch?v=yQZKXdwyh-Q
