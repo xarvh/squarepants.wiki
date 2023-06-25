@@ -1,4 +1,10 @@
-A goal of SP is that it should be trivial to add support for different languages and locales in any app written in it.
+Given that:
+* Internationalization is important for accessibility and hence for SP
+* It is usually faster to develop apps without multi-language support
+* Adding multi-language at a later time often requires rewriting a lot of code and hunting for stray strings
+
+then it would be great if SP had an easy way to allow adding multi-language support on apps that were not designed for it.
+
 
 A partial solution to this requirement could be to have a way to replace hard-coded Text according to language baked in directly in the compiler.
 
