@@ -15,4 +15,4 @@ The flag could also contain metadata about contextual information that could be 
 --> Problem: how do we make clear that a flagged Text is actually used as a tag and therefore should not be modified?
 --> Or: what happens when a flagged text is changed and we lose reference to all its translations?
 
---> Also, this goes against SP's "no mutable state" guarantee.
+--> Also, this goes against SP's "no mutable state" guarantee and breaks referential transparency.
