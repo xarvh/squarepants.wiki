@@ -1,6 +1,6 @@
 * `'constructorName`
 * Remove `,` from try..as
-* Add keyword to get representation of type
+* Add keyword to get representation of type and of value: `introspect_type`, `introspect_value`?
 * `[a, b, ...c]` -> `[a, b, c...]`
 * Allow multiple errors in parser/lexer?
 * Remove `alias` and `union`?
