@@ -1,7 +1,8 @@
 * `'constructorName`
 * `[a, b, ...c]` -> `[a, b, c...]`
 * Allow multiple errors
-
+* Remove `,` from try..as
+* Remove `alias` and `union`?
 
 
 
