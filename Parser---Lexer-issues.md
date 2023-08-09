@@ -1,7 +1,8 @@
 * `'constructorName`
-* `[a, b, ...c]` -> `[a, b, c...]`
-* Allow multiple errors
 * Remove `,` from try..as
+* Add keyword to get representation of type
+* `[a, b, ...c]` -> `[a, b, c...]`
+* Allow multiple errors in parser/lexer?
 * Remove `alias` and `union`?
 
 
