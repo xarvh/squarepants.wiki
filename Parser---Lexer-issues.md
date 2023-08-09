@@ -3,6 +3,7 @@
 * Add keyword to get representation of type and of value: `introspect_type`, `introspect_value`?
 * `[a, b, ...c]` -> `[a, b, c...]`
 * Allow multiple errors in parser/lexer?
+* Add comments to tokens
 * Remove `alias` and `union`?
 
 
