@@ -19,4 +19,21 @@ alias Program model = {
     , update as fn Env, @Array Sound, model: model
     , draw as fn Env, model: [Image]
     }
+
+
+
+buttonWasClicked as fn Button: Bool
+
+buttonIsPressed as fn Button: Bool
+
+urlToImage as fn Text: Image
+
+move2 as fn Float, Float, Image: Image
+scale as fn Float, Image: Image
+rotate as fn Float, Image: Image
+
 ```
+
+`Float` angles go from 0% (no turn) to 100% (360 degrees turn).
+`move` (ie, translation) values are a percentage of the current space (the screen coordinates go from -50% to +50%)
+
