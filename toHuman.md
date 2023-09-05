@@ -11,6 +11,8 @@ But they need to be easy to use and have a readable, meaningful and possibly cut
    - For consistency and simplicity, it's probably better that they use the main project's Modulesfile.
    - -> This will create problems with distinguishing two values from two different libraries that have similar names.
 
+   - It needs to be able to check UMR aliases and USR globals.
+
 * Probably needs to be done by MakeEmittable?
 
 * Until we have monomorphization, the generation function should complain if the type is not complete
