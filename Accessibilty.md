@@ -1,3 +1,5 @@
+# General
+
 https://functional.cafe/@xarvh/110859970299178064
 
 [#actuallyautistic](https://mastodon.social/tags/actuallyautistic) I find that the written documentation is key, and having some sort of officially curated free introduction resource. For example, the [#rust](https://mastodon.social/tags/rust) [#rustlang](https://mastodon.social/tags/rustlang) book takes a complex language with novel concepts and makes it approachable. [#go](https://mastodon.social/tags/go) also had a similar approach; these 2 languages were fast to pick up. Whereas with C or C++ the resources go into the weeds too quickly without explaining “why”.
@@ -6,3 +8,16 @@ Sure. So many of those languages have so many idioms at first that are opaque an
 
 Sometimes it’s a level of abstraction problem. Sometimes it’s assuming too much prior knowledge. Sometimes it’s just poorly written or poorly conceived. And many times it’s paywalled in a book or course etc. and then you come to find out the paywalled content is just as bad as the free content.
 
+
+----------------------------------------------------
+# Non-English speakers
+
+[Non-Native English Speakers Learning Computer
+Programming: Barriers, Desires, and Design Opportunities](https://pg.ucsd.edu/publications/non-native-english-speakers-learning-programming_CHI-2018.pdf)
+
+TL;DR: 
+* Use Simplified English without Culturally-Specific Slang
+* Use More Visuals and Multimedia
+* Use More Examples that are Culturally-Agnostic
+* Incorporate Inline Dictionaries
+* Lost in Translation: Prefer English Text Over Translations
