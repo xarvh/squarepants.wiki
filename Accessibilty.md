@@ -21,3 +21,14 @@ TL;DR:
 * Use More Examples that are Culturally-Agnostic
 * Incorporate Inline Dictionaries
 * Lost in Translation: Prefer English Text Over Translations
+
+----------------------------------------------------
+# Hedy
+The approach is interesting, especially because of the experience the author has with the barriers that 12-years old encounter in programming.
+
+Regarding the support for multiple languages, it contradicts the fifth point ("Lost in Translation") of the article discussed above, so I'm still not convinced. **However**, the language author mentions how having a programming language that caters to different human languages made many people feel included, and that alone is super important!!!
+
+https://www.hedycode.com
+https://corecursive.com/hedy-with-felienne-hermans/
+
+
