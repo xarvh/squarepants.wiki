@@ -16,3 +16,22 @@ The flag could also contain metadata about contextual information that could be 
 --> Or: what happens when a flagged text is changed and we lose reference to all its translations?
 
 --> Also, this goes against SP's "no mutable state" guarantee and breaks referential transparency.
+
+
+# A possible approach
+(Which does not solve the referential transparency problem)
+
+* flag a string as NOT needing translation
+
+  ----> How?
+  Single quotes for non-translated strings?
+  Then what do we use for constructors?
+
+* for any module
+    for any definition
+        for any string
+            provide translation
+  ----> What about duplicate strings in the same definition? Just translate them the same?
+
+* A translation is for a whole string interpolation, so that interpolated variables can be used in different order
+
