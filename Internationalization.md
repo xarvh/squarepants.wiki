@@ -6,6 +6,15 @@ Given that:
 then it would be great if SP had an easy way to allow adding multi-language support on apps that were not designed for it.
 
 
+
+#Prior tech
+
+https://projectfluent.org/
+
+
+
+
+# String replacement
 A partial solution to this requirement could be to have a way to replace hard-coded Text according to language baked in directly in the compiler.
 
 For example, we could have a way to tag a Text as "to be internationalized", then the system could expose a function to load a new translation and automatically replace all flagged Text (and output a list of missing tags and unused tags).
