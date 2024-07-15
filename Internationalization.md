@@ -7,7 +7,7 @@ then it would be great if SP had an easy way to allow adding multi-language supp
 
 
 
-#Prior tech
+# Prior tech
 
 https://projectfluent.org/
 
