@@ -59,3 +59,15 @@ update as fn Plankton.Update model: fn PlanktonMsg, PlanktonModel model: Plankto
 view as fn Plankton.Draw model: fn PlanktonModel model: Html PlanktonMsg
 subs as fn PlanktonModel model: Subs PlanktonMsg
 ```
+
+
+
+
+
+
+NOTES
+=====
+
+Something to keep in mind
+![image](https://github.com/user-attachments/assets/22f0a1af-6efa-44cf-8423-b22df38c3ffd)
+Courtesy of Freya Holmer https://elk.zone/kolektiva.social/@acegikmo@mastodon.social/113313928545539689
